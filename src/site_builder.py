@@ -162,101 +162,168 @@ _HTML_TEMPLATE = r"""<!DOCTYPE html>
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>全球情报晨报 · Global Morning Briefing</title>
+  <title>全球情报晨报 · Global Briefing</title>
   <style>
     :root {
-      --bg: #f6f5f1;
-      --surface: #ffffff;
-      --surface-soft: #faf9f6;
-      --surface-hover: #f0eee8;
-      --border: #e5e2d9;
-      --border-strong: #d4d0c5;
-      --text: #14171a;
-      --text-secondary: #4b5563;
-      --text-muted: #6b7280;
-      --accent: #1d4ed8;
-      --accent-soft: #eff6ff;
-      --crimson: #dc2626;
-      --crimson-soft: #fef2f2;
-      --emerald: #059669;
-      --emerald-soft: #ecfdf5;
-      --amber: #d97706;
-      --amber-soft: #fffbeb;
-      --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.04);
-      --shadow-md: 0 6px 20px rgba(15, 23, 42, 0.06);
-      --radius: 14px;
-      --radius-sm: 9px;
-      --font-sans: -apple-system, BlinkMacSystemFont, "PingFang SC", "Noto Sans SC", "Microsoft YaHei", "Segoe UI", sans-serif;
-      --font-serif: "Songti SC", "Noto Serif SC", Georgia, serif;
+      --bg-base: #eef2f7;
+      --orb-1: rgba(96, 165, 250, 0.28);
+      --orb-2: rgba(244, 168, 212, 0.22);
+      --orb-3: rgba(110, 231, 183, 0.24);
+      --orb-4: rgba(167, 139, 250, 0.18);
+
+      /* Apple Liquid Glass Material (Light) */
+      --glass-bg: linear-gradient(135deg, rgba(255, 255, 255, 0.72) 0%, rgba(255, 255, 255, 0.46) 55%, rgba(255, 255, 255, 0.62) 100%);
+      --glass-card-bg: linear-gradient(145deg, rgba(255, 255, 255, 0.78) 0%, rgba(255, 255, 255, 0.50) 100%);
+      --glass-card-hover: linear-gradient(145deg, rgba(255, 255, 255, 0.92) 0%, rgba(255, 255, 255, 0.68) 100%);
+      --glass-pill-bg: rgba(255, 255, 255, 0.54);
+      --glass-pill-active: rgba(255, 255, 255, 0.94);
+      --glass-border: rgba(255, 255, 255, 0.78);
+      --glass-border-subtle: rgba(15, 23, 42, 0.07);
+      --glass-inner-glow: inset 0 1px 0 0 rgba(255, 255, 255, 0.92), inset 0 -1px 0 0 rgba(255, 255, 255, 0.25);
+      --glass-shadow: 0 10px 36px -10px rgba(15, 23, 42, 0.10), 0 2px 8px -2px rgba(15, 23, 42, 0.04);
+      --glass-shadow-hover: 0 18px 44px -12px rgba(15, 23, 42, 0.15), 0 4px 12px -2px rgba(15, 23, 42, 0.06);
+
+      /* Apple System Palette */
+      --text: #1d1d1f;
+      --text-secondary: #48484a;
+      --text-muted: #86868b;
+      --accent: #0071e3;
+      --accent-soft: rgba(0, 113, 227, 0.11);
+      --red: #ff3b30;
+      --red-soft: rgba(255, 59, 48, 0.11);
+      --green: #248a3d;
+      --green-soft: rgba(52, 199, 89, 0.14);
+      --orange: #c96a00;
+      --orange-soft: rgba(255, 149, 0, 0.13);
+      --divider: rgba(29, 29, 31, 0.07);
+
+      --radius-xl: 28px;
+      --radius-lg: 22px;
+      --radius-md: 16px;
+      --radius-sm: 12px;
+      --spring: cubic-bezier(0.22, 1, 0.36, 1);
+      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
     }
 
     [data-theme="dark"] {
-      --bg: #0b0f17;
-      --surface: #121826;
-      --surface-soft: #171f30;
-      --surface-hover: #1e293b;
-      --border: #233046;
-      --border-strong: #334155;
-      --text: #f1f5f9;
-      --text-secondary: #cbd5e1;
-      --text-muted: #94a3b8;
-      --accent: #60a5fa;
-      --accent-soft: rgba(59, 130, 246, 0.14);
-      --crimson: #f87171;
-      --crimson-soft: rgba(239, 68, 68, 0.15);
-      --emerald: #34d399;
-      --emerald-soft: rgba(16, 185, 129, 0.15);
-      --amber: #fbbf24;
-      --amber-soft: rgba(245, 158, 11, 0.15);
-      --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.25);
-      --shadow-md: 0 8px 24px rgba(0, 0, 0, 0.35);
+      --bg-base: #060910;
+      --orb-1: rgba(37, 99, 235, 0.28);
+      --orb-2: rgba(139, 92, 246, 0.22);
+      --orb-3: rgba(16, 185, 129, 0.18);
+      --orb-4: rgba(236, 72, 153, 0.15);
+
+      /* Apple Liquid Glass Material (Dark) */
+      --glass-bg: linear-gradient(135deg, rgba(32, 40, 56, 0.64) 0%, rgba(18, 23, 35, 0.50) 60%, rgba(28, 35, 50, 0.58) 100%);
+      --glass-card-bg: linear-gradient(145deg, rgba(38, 47, 66, 0.56) 0%, rgba(22, 28, 42, 0.44) 100%);
+      --glass-card-hover: linear-gradient(145deg, rgba(48, 59, 82, 0.72) 0%, rgba(28, 35, 52, 0.58) 100%);
+      --glass-pill-bg: rgba(255, 255, 255, 0.07);
+      --glass-pill-active: rgba(255, 255, 255, 0.18);
+      --glass-border: rgba(255, 255, 255, 0.16);
+      --glass-border-subtle: rgba(255, 255, 255, 0.09);
+      --glass-inner-glow: inset 0 1px 0 0 rgba(255, 255, 255, 0.22), inset 0 -1px 0 0 rgba(255, 255, 255, 0.05);
+      --glass-shadow: 0 14px 40px -12px rgba(0, 0, 0, 0.55), 0 2px 10px rgba(0, 0, 0, 0.30);
+      --glass-shadow-hover: 0 22px 50px -14px rgba(0, 0, 0, 0.72), 0 4px 16px rgba(0, 0, 0, 0.42);
+
+      --text: #f5f5f7;
+      --text-secondary: #d1d1d6;
+      --text-muted: #8e8e93;
+      --accent: #0a84ff;
+      --accent-soft: rgba(10, 132, 255, 0.18);
+      --red: #ff453a;
+      --red-soft: rgba(255, 69, 58, 0.18);
+      --green: #30d158;
+      --green-soft: rgba(48, 209, 88, 0.18);
+      --orange: #ff9f0a;
+      --orange-soft: rgba(255, 159, 10, 0.18);
+      --divider: rgba(255, 255, 255, 0.09);
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; }
     html { scroll-behavior: smooth; }
+
     body {
       font-family: var(--font-sans);
-      background: var(--bg);
+      background-color: var(--bg-base);
       color: var(--text);
       line-height: 1.65;
+      letter-spacing: -0.008em;
       -webkit-font-smoothing: antialiased;
-      padding-bottom: 72px;
+      -moz-osx-font-smoothing: grayscale;
+      padding-bottom: 90px;
+      min-height: 100vh;
+      overflow-x: hidden;
     }
 
-    a { color: var(--accent); text-decoration: none; }
-    a:hover { text-decoration: underline; }
+    /* Ambient Luminous Mesh Behind Liquid Glass */
+    .ambient-bg {
+      position: fixed;
+      inset: 0;
+      z-index: -1;
+      overflow: hidden;
+      pointer-events: none;
+    }
+    .ambient-orb {
+      position: absolute;
+      border-radius: 50%;
+      filter: blur(88px);
+      will-change: transform;
+      animation: floatOrb 22s ease-in-out infinite alternate;
+    }
+    .orb-1 { width: 52vw; height: 52vw; max-width: 680px; max-height: 680px; top: -16%; left: -10%; background: var(--orb-1); }
+    .orb-2 { width: 46vw; height: 46vw; max-width: 620px; max-height: 620px; top: 12%; right: -12%; background: var(--orb-2); animation-delay: -6s; animation-duration: 26s; }
+    .orb-3 { width: 48vw; height: 48vw; max-width: 640px; max-height: 640px; bottom: -18%; left: 18%; background: var(--orb-3); animation-delay: -11s; animation-duration: 28s; }
+    .orb-4 { width: 38vw; height: 38vw; max-width: 500px; max-height: 500px; bottom: 20%; right: 16%; background: var(--orb-4); animation-delay: -15s; }
 
-    /* Reading progress bar */
+    @keyframes floatOrb {
+      0% { transform: translate3d(0, 0, 0) scale(1); }
+      50% { transform: translate3d(3%, 4%, 0) scale(1.06); }
+      100% { transform: translate3d(-3%, -2%, 0) scale(0.97); }
+    }
+
+    a { color: var(--accent); text-decoration: none; transition: opacity 0.18s; }
+    a:hover { opacity: 0.8; }
+
+    /* Ultra-thin Reading Progress Hairline */
     #progress-bar {
-      position: fixed; top: 0; left: 0; height: 3px; width: 0%;
-      background: linear-gradient(90deg, #2563eb, #7c3aed, #ec4899);
+      position: fixed; top: 0; left: 0; height: 2.5px; width: 0%;
+      background: linear-gradient(90deg, #0071e3, #64d2ff, #bf5af2);
       z-index: 1000; transition: width 0.08s linear;
     }
 
-    /* Sticky Top Navbar */
-    .topbar {
-      position: sticky; top: 0; z-index: 100;
-      background: color-mix(in srgb, var(--surface) 88%, transparent);
-      backdrop-filter: blur(14px);
-      -webkit-backdrop-filter: blur(14px);
-      border-bottom: 1px solid var(--border);
+    /* Liquid Glass Surface Helper */
+    .glass {
+      background: var(--glass-bg);
+      backdrop-filter: blur(32px) saturate(190%);
+      -webkit-backdrop-filter: blur(32px) saturate(190%);
+      border: 1px solid var(--glass-border);
+      box-shadow: var(--glass-inner-glow), var(--glass-shadow);
     }
-    .topbar-inner {
-      max-width: 1280px; margin: 0 auto; padding: 12px 20px;
+
+    /* Detached Floating Apple Capsule Header */
+    .topbar-wrap {
+      position: sticky; top: 12px; z-index: 100;
+      max-width: 1240px; margin: 14px auto 0; padding: 0 20px;
+    }
+    .topbar {
+      border-radius: 999px;
+      padding: 9px 14px 9px 20px;
       display: flex; align-items: center; gap: 14px; flex-wrap: wrap;
     }
     .brand {
-      display: flex; align-items: center; gap: 10px; font-weight: 800;
-      font-size: 1.08rem; letter-spacing: -0.01em; color: var(--text);
-      white-space: nowrap;
+      display: flex; align-items: center; gap: 10px;
+      font-weight: 700; font-size: 0.98rem; letter-spacing: -0.02em;
+      color: var(--text); white-space: nowrap;
     }
-    .brand-dot {
-      width: 10px; height: 10px; border-radius: 50%;
-      background: #10b981; box-shadow: 0 0 0 4px rgba(16, 185, 129, 0.2);
+    .brand-mark {
+      width: 26px; height: 26px; border-radius: 9px;
+      background: linear-gradient(145deg, #0a84ff, #5e5ce6);
+      display: inline-flex; align-items: center; justify-content: center;
+      color: #fff; font-size: 0.85rem;
+      box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.45), 0 4px 12px rgba(0, 113, 227, 0.30);
     }
     .brand-sub {
-      font-size: 0.72rem; font-weight: 600; color: var(--text-muted);
-      letter-spacing: 0.08em; text-transform: uppercase;
+      font-size: 0.72rem; font-weight: 500; color: var(--text-muted);
+      letter-spacing: 0.02em;
     }
 
     .topbar-controls {
@@ -265,366 +332,465 @@ _HTML_TEMPLATE = r"""<!DOCTYPE html>
     .search-box {
       position: relative; display: flex; align-items: center;
     }
+    .search-box svg {
+      position: absolute; left: 12px; width: 14px; height: 14px;
+      color: var(--text-muted); pointer-events: none;
+    }
     .search-box input {
-      width: 220px; padding: 7px 12px 7px 32px; border-radius: 999px;
-      border: 1px solid var(--border); background: var(--surface-soft);
-      color: var(--text); font-size: 0.85rem; outline: none;
-      transition: all 0.2s;
+      width: 205px; padding: 7px 14px 7px 34px; border-radius: 999px;
+      border: 1px solid var(--glass-border);
+      background: var(--glass-pill-bg);
+      box-shadow: inset 0 1px 2px rgba(15, 23, 42, 0.04);
+      color: var(--text); font-size: 0.83rem; outline: none;
+      transition: width 0.25s var(--spring), background 0.2s, border-color 0.2s;
     }
+    .search-box input::placeholder { color: var(--text-muted); }
     .search-box input:focus {
-      width: 270px; border-color: var(--accent); background: var(--surface);
-    }
-    .search-box .search-icon {
-      position: absolute; left: 11px; font-size: 0.85rem; color: var(--text-muted); pointer-events: none;
+      width: 260px; background: var(--glass-pill-active); border-color: var(--accent);
     }
 
     select.date-select, button.ctrl-btn {
-      padding: 7px 12px; border-radius: 999px; border: 1px solid var(--border);
-      background: var(--surface-soft); color: var(--text); font-size: 0.83rem;
-      font-weight: 500; cursor: pointer; transition: all 0.15s;
+      padding: 7px 13px; border-radius: 999px;
+      border: 1px solid var(--glass-border);
+      background: var(--glass-pill-bg);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.4);
+      color: var(--text); font-size: 0.81rem; font-weight: 550;
+      cursor: pointer; outline: none;
+      transition: all 0.2s var(--spring);
     }
     select.date-select:hover, button.ctrl-btn:hover {
-      background: var(--surface-hover); border-color: var(--border-strong);
+      background: var(--glass-pill-active);
+      transform: translateY(-1px);
+    }
+    button.icon-btn {
+      width: 34px; height: 34px; padding: 0;
+      display: inline-flex; align-items: center; justify-content: center;
+      font-size: 0.92rem;
     }
 
-    /* Main Container */
+    /* Main Layout */
     .container {
-      max-width: 1280px; margin: 0 auto; padding: 22px 20px 0;
+      max-width: 1240px; margin: 0 auto; padding: 22px 20px 0;
     }
 
-    /* Hero Masthead */
+    /* Hero Liquid Glass Card */
     .hero {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 18px;
-      padding: 28px 30px;
-      box-shadow: var(--shadow-md);
+      border-radius: var(--radius-xl);
+      padding: 34px 36px 30px;
+      margin-bottom: 18px;
       position: relative;
       overflow: hidden;
-      margin-bottom: 20px;
     }
-    .hero::before {
+    .hero::after {
       content: "";
-      position: absolute; top: 0; left: 0; right: 0; height: 4px;
-      background: linear-gradient(90deg, #1d4ed8, #7c3aed, #db2777);
+      position: absolute; top: -40%; right: -10%; width: 380px; height: 380px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(255, 255, 255, 0.36) 0%, transparent 70%);
+      pointer-events: none;
     }
-    .hero-meta {
+    [data-theme="dark"] .hero::after {
+      background: radial-gradient(circle, rgba(96, 165, 250, 0.14) 0%, transparent 70%);
+    }
+    .hero-eyebrow {
       display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
-      font-size: 0.8rem; color: var(--text-muted); margin-bottom: 12px;
+      font-size: 0.78rem; font-weight: 600; color: var(--text-muted);
+      margin-bottom: 14px;
     }
-    .meta-pill {
-      display: inline-flex; align-items: center; gap: 5px;
-      padding: 3px 10px; border-radius: 999px;
-      background: var(--surface-soft); border: 1px solid var(--border);
-      font-weight: 500;
+    .hero-date-pill {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 4px 12px; border-radius: 999px;
+      background: var(--accent-soft); color: var(--accent);
+      font-weight: 650;
     }
-    .meta-pill.accent {
-      background: var(--accent-soft); color: var(--accent); border-color: transparent;
+    .live-dot {
+      width: 7px; height: 7px; border-radius: 50%; background: var(--accent);
+      box-shadow: 0 0 0 3px var(--accent-soft);
+    }
+    .hero-stat {
+      display: inline-flex; align-items: center; gap: 4px;
+      padding: 4px 11px; border-radius: 999px;
+      background: var(--glass-pill-bg); border: 1px solid var(--glass-border-subtle);
+      color: var(--text-secondary); font-weight: 500;
     }
     .hero-headline {
-      font-size: clamp(1.32rem, 2.5vw, 1.85rem);
-      font-weight: 800; line-height: 1.38; letter-spacing: -0.02em;
-      color: var(--text); margin-bottom: 16px;
+      font-size: clamp(1.42rem, 2.7vw, 2.05rem);
+      font-weight: 700; line-height: 1.34; letter-spacing: -0.028em;
+      color: var(--text); max-width: 980px; margin-bottom: 20px;
     }
-    .keyword-row {
-      display: flex; gap: 8px; flex-wrap: wrap;
-    }
+    .keyword-row { display: flex; gap: 8px; flex-wrap: wrap; }
     .keyword-chip {
-      font-size: 0.78rem; font-weight: 600; padding: 4px 11px; border-radius: 999px;
-      background: var(--surface-soft); border: 1px solid var(--border);
-      color: var(--text-secondary); cursor: pointer; transition: all 0.15s;
+      font-size: 0.78rem; font-weight: 600; padding: 5px 13px; border-radius: 999px;
+      background: var(--glass-pill-bg); border: 1px solid var(--glass-border);
+      color: var(--text-secondary); cursor: pointer;
+      transition: all 0.2s var(--spring);
     }
     .keyword-chip:hover {
-      border-color: var(--accent); color: var(--accent); background: var(--accent-soft);
+      background: var(--glass-pill-active); color: var(--accent);
+      transform: translateY(-1px);
     }
 
-    /* Section Nav Bar */
+    /* Floating Segmented Glass Navigation Dock */
+    .nav-dock-wrap {
+      position: sticky; top: 74px; z-index: 90;
+      margin-bottom: 22px;
+      display: flex; justify-content: flex-start;
+    }
     .nav-strip {
-      position: sticky; top: 57px; z-index: 90;
-      background: color-mix(in srgb, var(--bg) 92%, transparent);
-      backdrop-filter: blur(10px);
-      padding: 10px 0; margin-bottom: 18px;
-      display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none;
+      display: inline-flex; gap: 5px; padding: 5px;
+      border-radius: 999px; max-width: 100%;
+      overflow-x: auto; scrollbar-width: none;
     }
     .nav-strip::-webkit-scrollbar { display: none; }
     .nav-pill {
-      white-space: nowrap; padding: 7px 14px; border-radius: 999px;
-      border: 1px solid var(--border); background: var(--surface);
-      color: var(--text-secondary); font-size: 0.84rem; font-weight: 600;
-      cursor: pointer; transition: all 0.15s; box-shadow: var(--shadow-sm);
+      white-space: nowrap; padding: 7px 15px; border-radius: 999px;
+      border: 1px solid transparent; background: transparent;
+      color: var(--text-secondary); font-size: 0.83rem; font-weight: 600;
+      cursor: pointer; transition: all 0.22s var(--spring);
     }
-    .nav-pill:hover { border-color: var(--accent); color: var(--accent); }
+    .nav-pill:hover { color: var(--text); background: var(--glass-pill-bg); }
     .nav-pill.active {
-      background: var(--text); color: var(--bg); border-color: var(--text);
+      background: var(--glass-pill-active);
+      color: var(--text);
+      border-color: var(--glass-border);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.8), 0 4px 14px -4px rgba(15, 23, 42, 0.14);
+    }
+    [data-theme="dark"] .nav-pill.active {
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28), 0 4px 16px rgba(0, 0, 0, 0.45);
     }
 
-    /* Panel Card */
+    /* Liquid Glass Section Panel */
     .panel {
-      background: var(--surface); border: 1px solid var(--border);
-      border-radius: var(--radius); padding: 22px 24px;
-      box-shadow: var(--shadow-sm); margin-bottom: 22px;
+      border-radius: var(--radius-xl);
+      padding: 26px 28px;
+      margin-bottom: 22px;
     }
     .panel-header {
-      display: flex; align-items: center; justify-content: space-between;
-      gap: 12px; flex-wrap: wrap; margin-bottom: 16px;
+      display: flex; align-items: baseline; justify-content: space-between;
+      gap: 14px; flex-wrap: wrap; margin-bottom: 18px;
     }
     .panel-title {
-      font-size: 1.15rem; font-weight: 800; display: flex; align-items: center; gap: 8px;
+      font-size: 1.2rem; font-weight: 700; letter-spacing: -0.02em;
+      display: flex; align-items: center; gap: 9px;
+    }
+    .panel-count {
+      font-size: 0.8rem; font-weight: 500; color: var(--text-muted);
     }
     .panel-lead {
-      font-size: 0.9rem; color: var(--text-secondary);
-      padding: 10px 14px; border-radius: var(--radius-sm);
-      background: var(--surface-soft); border-left: 3px solid var(--accent);
-      margin-bottom: 18px;
+      font-size: 0.91rem; color: var(--text-secondary);
+      padding: 12px 16px; border-radius: var(--radius-md);
+      background: var(--glass-pill-bg);
+      border: 1px solid var(--glass-border-subtle);
+      margin-bottom: 20px; line-height: 1.65;
     }
 
-    /* Top 5 Highlights Grid */
+    /* Top 5 Spotlight Cards */
     .highlights-grid {
-      display: grid; grid-template-columns: repeat(auto-fit, minmax(225px, 1fr)); gap: 14px;
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(215px, 1fr)); gap: 14px;
     }
     .highlight-card {
-      background: var(--surface-soft); border: 1px solid var(--border);
-      border-radius: 12px; padding: 15px 16px; display: flex; flex-direction: column;
-      transition: transform 0.15s, border-color 0.15s, box-shadow 0.15s;
+      background: var(--glass-card-bg);
+      border: 1px solid var(--glass-border);
+      box-shadow: var(--glass-inner-glow), 0 4px 16px -6px rgba(15, 23, 42, 0.06);
+      border-radius: var(--radius-lg);
+      padding: 18px 18px 16px;
+      display: flex; flex-direction: column;
+      transition: transform 0.28s var(--spring), box-shadow 0.28s var(--spring), background 0.2s;
     }
     .highlight-card:hover {
-      transform: translateY(-2px); border-color: var(--accent); box-shadow: var(--shadow-md);
+      transform: translateY(-3px) scale(1.006);
+      background: var(--glass-card-hover);
+      box-shadow: var(--glass-inner-glow), var(--glass-shadow-hover);
     }
     .hl-top {
-      display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px;
+      display: flex; align-items: center; justify-content: space-between; margin-bottom: 11px;
     }
     .hl-num {
-      font-size: 0.75rem; font-weight: 800; color: var(--text-muted);
-      font-variant-numeric: tabular-nums;
+      font-size: 0.72rem; font-weight: 700; color: var(--text-muted);
+      font-variant-numeric: tabular-nums; letter-spacing: 0.04em;
     }
     .badge {
-      display: inline-block; font-size: 0.72rem; font-weight: 700;
-      padding: 2px 8px; border-radius: 999px;
+      display: inline-flex; align-items: center; gap: 4px;
+      font-size: 0.71rem; font-weight: 650;
+      padding: 3px 9px; border-radius: 999px;
     }
     .badge-accent { background: var(--accent-soft); color: var(--accent); }
-    .badge-high { background: var(--crimson-soft); color: var(--crimson); }
-    .badge-mid { background: var(--amber-soft); color: var(--amber); }
-    .badge-trend { background: var(--emerald-soft); color: var(--emerald); }
-    .badge-muted { background: var(--surface-hover); color: var(--text-secondary); }
+    .badge-high { background: var(--red-soft); color: var(--red); }
+    .badge-mid { background: var(--orange-soft); color: var(--orange); }
+    .badge-trend { background: var(--green-soft); color: var(--green); }
+    .badge-muted { background: var(--glass-pill-bg); color: var(--text-secondary); border: 1px solid var(--glass-border-subtle); }
 
     .hl-title {
-      font-size: 0.95rem; font-weight: 700; line-height: 1.4; margin-bottom: 7px; color: var(--text);
+      font-size: 0.96rem; font-weight: 680; line-height: 1.42; letter-spacing: -0.015em;
+      margin-bottom: 8px; color: var(--text);
     }
     .hl-brief {
-      font-size: 0.83rem; color: var(--text-secondary); flex: 1; margin-bottom: 10px;
-    }
-    .hl-link { font-size: 0.78rem; font-weight: 600; }
-
-    /* Market Ticker Board */
-    .sub-tabs { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
-    .sub-tab {
-      padding: 4px 11px; border-radius: 999px; border: 1px solid var(--border);
-      background: var(--surface-soft); color: var(--text-secondary);
-      font-size: 0.78rem; font-weight: 600; cursor: pointer;
-    }
-    .sub-tab.active { background: var(--accent); color: #fff; border-color: var(--accent); }
-
-    .market-grid {
-      display: grid; grid-template-columns: repeat(auto-fill, minmax(175px, 1fr)); gap: 10px;
-    }
-    .mkt-card {
-      background: var(--surface-soft); border: 1px solid var(--border);
-      border-radius: 11px; padding: 12px 13px;
-      font-variant-numeric: tabular-nums;
-      transition: border-color 0.15s;
-    }
-    .mkt-card:hover { border-color: var(--border-strong); }
-    .mkt-top {
-      display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;
-    }
-    .mkt-name { font-size: 0.82rem; font-weight: 700; color: var(--text); }
-    .mkt-group { font-size: 0.68rem; color: var(--text-muted); }
-    .mkt-price { font-size: 1.12rem; font-weight: 800; letter-spacing: -0.01em; margin-bottom: 4px; }
-    .mkt-unit { font-size: 0.7rem; font-weight: 500; color: var(--text-muted); margin-left: 3px; }
-    .mkt-bottom { display: flex; justify-content: space-between; align-items: center; font-size: 0.76rem; }
-    .mkt-change {
-      font-weight: 700; padding: 1px 7px; border-radius: 6px;
-    }
-    .mkt-date { font-size: 0.69rem; color: var(--text-muted); }
-
-    /* Color Convention: CN (红涨绿跌) vs INTL (绿涨红跌) */
-    body.color-cn .up { color: var(--crimson); background: var(--crimson-soft); }
-    body.color-cn .down { color: var(--emerald); background: var(--emerald-soft); }
-    body.color-intl .up { color: var(--emerald); background: var(--emerald-soft); }
-    body.color-intl .down { color: var(--crimson); background: var(--crimson-soft); }
-    .flat { color: var(--text-muted); background: var(--surface-hover); }
-
-    .market-commentary {
-      margin-top: 16px; padding: 14px 16px; border-radius: 11px;
-      background: var(--accent-soft); color: var(--text);
-      font-size: 0.9rem; line-height: 1.7;
-    }
-    .market-commentary strong { color: var(--accent); }
-
-    /* Deep Editorial News Cards */
-    .articles-grid {
-      display: grid; grid-template-columns: repeat(auto-fill, minmax(360px, 1fr)); gap: 16px;
-    }
-    .article-card {
-      background: var(--surface-soft); border: 1px solid var(--border);
-      border-radius: 12px; padding: 17px 18px; display: flex; flex-direction: column;
-      transition: border-color 0.15s, box-shadow 0.15s;
-    }
-    .article-card:hover {
-      border-color: var(--accent); box-shadow: var(--shadow-md);
-    }
-    .article-tags {
-      display: flex; gap: 6px; align-items: center; flex-wrap: wrap; margin-bottom: 9px;
-    }
-    .article-title {
-      font-size: 1.02rem; font-weight: 750; line-height: 1.42; margin-bottom: 9px; color: var(--text);
-    }
-    .article-summary {
-      font-size: 0.89rem; color: var(--text-secondary); line-height: 1.72;
+      font-size: 0.83rem; color: var(--text-secondary); line-height: 1.6;
       flex: 1; margin-bottom: 12px;
     }
-    .source-links {
-      display: flex; gap: 7px; flex-wrap: wrap; padding-top: 10px;
-      border-top: 1px dashed var(--border);
+    .hl-link { font-size: 0.78rem; font-weight: 600; display: inline-flex; align-items: center; gap: 3px; }
+
+    /* Sub-tabs (Segmented Glass) */
+    .sub-tabs {
+      display: inline-flex; gap: 4px; flex-wrap: wrap; align-items: center;
+      padding: 4px; border-radius: 999px;
+      background: var(--glass-pill-bg); border: 1px solid var(--glass-border-subtle);
     }
-    .source-pill {
-      font-size: 0.75rem; font-weight: 600; padding: 3px 9px; border-radius: 6px;
-      background: var(--surface); border: 1px solid var(--border); color: var(--accent);
-      transition: all 0.15s;
+    .sub-tab {
+      padding: 5px 12px; border-radius: 999px; border: none;
+      background: transparent; color: var(--text-secondary);
+      font-size: 0.77rem; font-weight: 600; cursor: pointer;
+      transition: all 0.2s var(--spring);
     }
-    .source-pill:hover {
-      background: var(--accent); color: #fff; border-color: var(--accent); text-decoration: none;
+    .sub-tab:hover { color: var(--text); }
+    .sub-tab.active {
+      background: var(--glass-pill-active); color: var(--text);
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.10);
     }
 
-    /* Earthquakes & Watchlist Two-Column Row */
+    /* 20-Ticker Market Glass Grid */
+    .market-grid {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(176px, 1fr)); gap: 11px;
+    }
+    .mkt-card {
+      background: var(--glass-card-bg);
+      border: 1px solid var(--glass-border);
+      box-shadow: var(--glass-inner-glow), 0 3px 12px -4px rgba(15, 23, 42, 0.05);
+      border-radius: var(--radius-md);
+      padding: 13px 14px;
+      font-variant-numeric: tabular-nums;
+      transition: transform 0.24s var(--spring), background 0.2s;
+    }
+    .mkt-card:hover {
+      transform: translateY(-2px);
+      background: var(--glass-card-hover);
+    }
+    .mkt-top {
+      display: flex; justify-content: space-between; align-items: center; margin-bottom: 5px;
+    }
+    .mkt-name { font-size: 0.81rem; font-weight: 650; color: var(--text); }
+    .mkt-group { font-size: 0.67rem; font-weight: 500; color: var(--text-muted); }
+    .mkt-price { font-size: 1.15rem; font-weight: 700; letter-spacing: -0.02em; margin-bottom: 6px; }
+    .mkt-unit { font-size: 0.69rem; font-weight: 500; color: var(--text-muted); margin-left: 3px; }
+    .mkt-bottom { display: flex; justify-content: space-between; align-items: center; font-size: 0.75rem; }
+    .mkt-change { font-weight: 680; padding: 2px 8px; border-radius: 999px; }
+    .mkt-date { font-size: 0.68rem; color: var(--text-muted); }
+
+    body.color-cn .up { color: var(--red); background: var(--red-soft); }
+    body.color-cn .down { color: var(--green); background: var(--green-soft); }
+    body.color-intl .up { color: var(--green); background: var(--green-soft); }
+    body.color-intl .down { color: var(--red); background: var(--red-soft); }
+    .flat { color: var(--text-muted); background: var(--glass-pill-bg); }
+
+    .market-commentary {
+      margin-top: 18px; padding: 15px 18px; border-radius: var(--radius-md);
+      background: var(--accent-soft);
+      border: 1px solid rgba(0, 113, 227, 0.16);
+      color: var(--text); font-size: 0.89rem; line-height: 1.72;
+    }
+    .market-commentary strong { color: var(--accent); font-weight: 680; }
+
+    /* Deep Editorial Article Cards */
+    .articles-grid {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(355px, 1fr)); gap: 16px;
+    }
+    .article-card {
+      background: var(--glass-card-bg);
+      border: 1px solid var(--glass-border);
+      box-shadow: var(--glass-inner-glow), 0 4px 18px -6px rgba(15, 23, 42, 0.06);
+      border-radius: var(--radius-lg);
+      padding: 20px 21px 18px;
+      display: flex; flex-direction: column;
+      transition: transform 0.28s var(--spring), box-shadow 0.28s var(--spring), background 0.2s;
+    }
+    .article-card:hover {
+      transform: translateY(-3px);
+      background: var(--glass-card-hover);
+      box-shadow: var(--glass-inner-glow), var(--glass-shadow-hover);
+    }
+    .article-tags {
+      display: flex; gap: 6px; align-items: center; flex-wrap: wrap; margin-bottom: 10px;
+    }
+    .article-title {
+      font-size: 1.02rem; font-weight: 700; line-height: 1.4; letter-spacing: -0.018em;
+      margin-bottom: 10px; color: var(--text);
+    }
+    .article-summary {
+      font-size: 0.88rem; color: var(--text-secondary); line-height: 1.74;
+      flex: 1; margin-bottom: 14px;
+    }
+    .source-links {
+      display: flex; gap: 7px; flex-wrap: wrap; padding-top: 12px;
+      border-top: 1px solid var(--divider);
+    }
+    .source-pill {
+      font-size: 0.74rem; font-weight: 600; padding: 4px 11px; border-radius: 999px;
+      background: var(--glass-pill-bg); border: 1px solid var(--glass-border);
+      color: var(--accent); transition: all 0.2s var(--spring);
+    }
+    .source-pill:hover {
+      background: var(--accent); color: #fff; border-color: var(--accent); opacity: 1;
+    }
+
+    /* Two-Column Earthquakes + Today Watch */
     .two-col {
       display: grid; grid-template-columns: 1.15fr 0.85fr; gap: 20px; margin-bottom: 22px;
     }
     .quake-list { display: flex; flex-direction: column; gap: 9px; }
     .quake-row {
-      display: flex; align-items: center; gap: 12px; padding: 10px 12px;
-      border-radius: 10px; background: var(--surface-soft); border: 1px solid var(--border);
+      display: flex; align-items: center; gap: 12px; padding: 11px 14px;
+      border-radius: var(--radius-md);
+      background: var(--glass-card-bg); border: 1px solid var(--glass-border);
+      box-shadow: var(--glass-inner-glow);
     }
     .quake-mag {
-      min-width: 54px; text-align: center; font-weight: 800; font-size: 0.92rem;
-      padding: 5px 8px; border-radius: 8px; font-variant-numeric: tabular-nums;
+      min-width: 56px; text-align: center; font-weight: 750; font-size: 0.9rem;
+      padding: 6px 9px; border-radius: 11px; font-variant-numeric: tabular-nums;
     }
-    .mag-severe { background: var(--crimson-soft); color: var(--crimson); }
-    .mag-mod { background: var(--amber-soft); color: var(--amber); }
-    .mag-light { background: var(--surface-hover); color: var(--text-secondary); }
+    .mag-severe { background: var(--red-soft); color: var(--red); }
+    .mag-mod { background: var(--orange-soft); color: var(--orange); }
+    .mag-light { background: var(--glass-pill-bg); color: var(--text-secondary); }
     .quake-info { flex: 1; min-width: 0; }
     .quake-place { font-size: 0.88rem; font-weight: 650; color: var(--text); }
-    .quake-meta { font-size: 0.76rem; color: var(--text-muted); margin-top: 2px; }
+    .quake-meta { font-size: 0.75rem; color: var(--text-muted); margin-top: 2px; }
 
     .watch-list { display: flex; flex-direction: column; gap: 11px; }
     .watch-item {
-      padding: 12px 14px; border-radius: 10px;
-      background: var(--surface-soft); border: 1px solid var(--border);
-      border-left: 3px solid var(--amber);
+      padding: 14px 16px; border-radius: var(--radius-md);
+      background: var(--glass-card-bg); border: 1px solid var(--glass-border);
+      box-shadow: var(--glass-inner-glow);
+      position: relative; overflow: hidden;
     }
-    .watch-topic { font-size: 0.92rem; font-weight: 700; margin-bottom: 4px; }
-    .watch-detail { font-size: 0.84rem; color: var(--text-secondary); }
+    .watch-item::before {
+      content: ""; position: absolute; left: 0; top: 10px; bottom: 10px; width: 3px;
+      border-radius: 3px; background: var(--accent);
+    }
+    .watch-topic { font-size: 0.92rem; font-weight: 680; margin-bottom: 4px; padding-left: 4px; }
+    .watch-detail { font-size: 0.84rem; color: var(--text-secondary); padding-left: 4px; line-height: 1.62; }
 
     /* Raw Global Intelligence Wire */
     .wire-list { display: flex; flex-direction: column; gap: 8px; }
     .wire-row {
-      display: flex; align-items: flex-start; gap: 10px; padding: 11px 13px;
-      border-radius: 10px; background: var(--surface-soft); border: 1px solid var(--border);
-      transition: background 0.12s;
+      display: flex; align-items: flex-start; gap: 12px; padding: 12px 15px;
+      border-radius: var(--radius-md);
+      background: var(--glass-card-bg); border: 1px solid var(--glass-border-subtle);
+      transition: background 0.18s, transform 0.2s var(--spring);
     }
-    .wire-row:hover { background: var(--surface-hover); }
+    .wire-row:hover {
+      background: var(--glass-card-hover);
+      transform: translateX(3px);
+    }
     .wire-cat {
-      white-space: nowrap; font-size: 0.72rem; font-weight: 700;
-      padding: 2px 8px; border-radius: 6px; background: var(--surface);
-      border: 1px solid var(--border); color: var(--text-secondary); margin-top: 2px;
+      white-space: nowrap; font-size: 0.71rem; font-weight: 650;
+      padding: 3px 10px; border-radius: 999px;
+      background: var(--glass-pill-bg); border: 1px solid var(--glass-border);
+      color: var(--text-secondary); margin-top: 2px;
     }
     .wire-main { flex: 1; min-width: 0; }
     .wire-title {
-      font-size: 0.9rem; font-weight: 650; color: var(--text); display: block; margin-bottom: 3px;
+      font-size: 0.9rem; font-weight: 630; color: var(--text); display: block; margin-bottom: 3px;
+      line-height: 1.45;
     }
-    .wire-title:hover { color: var(--accent); }
-    .wire-summary { font-size: 0.8rem; color: var(--text-muted); margin-bottom: 4px; }
-    .wire-meta { font-size: 0.73rem; color: var(--text-muted); display: flex; gap: 10px; flex-wrap: wrap; }
+    .wire-title:hover { color: var(--accent); opacity: 1; }
+    .wire-summary { font-size: 0.8rem; color: var(--text-muted); margin-bottom: 5px; line-height: 1.55; }
+    .wire-meta { font-size: 0.72rem; color: var(--text-muted); display: flex; gap: 12px; flex-wrap: wrap; }
 
     .load-more-btn {
-      display: block; width: 100%; margin-top: 14px; padding: 10px;
-      border-radius: 10px; border: 1px dashed var(--border-strong);
-      background: var(--surface-soft); color: var(--text-secondary);
-      font-size: 0.86rem; font-weight: 600; cursor: pointer;
+      display: block; width: 100%; margin-top: 16px; padding: 12px;
+      border-radius: 999px; border: 1px solid var(--glass-border);
+      background: var(--glass-pill-bg); color: var(--accent);
+      font-size: 0.85rem; font-weight: 650; cursor: pointer;
+      transition: all 0.2s var(--spring);
     }
-    .load-more-btn:hover { background: var(--surface-hover); color: var(--accent); }
+    .load-more-btn:hover { background: var(--glass-pill-active); transform: translateY(-1px); }
 
     .empty-state {
-      text-align: center; padding: 32px 16px; color: var(--text-muted); font-size: 0.9rem;
+      text-align: center; padding: 36px 16px; color: var(--text-muted); font-size: 0.89rem;
     }
     .footer {
-      max-width: 1280px; margin: 28px auto 0; padding: 0 20px;
-      text-align: center; font-size: 0.78rem; color: var(--text-muted);
+      max-width: 1240px; margin: 30px auto 0; padding: 0 20px;
+      text-align: center; font-size: 0.76rem; color: var(--text-muted);
     }
 
-    @media (max-width: 900px) {
+    @media (max-width: 920px) {
       .two-col { grid-template-columns: 1fr; }
       .articles-grid { grid-template-columns: 1fr; }
     }
-    @media (max-width: 640px) {
-      .topbar-inner { padding: 10px 14px; }
-      .container { padding: 14px 12px 0; }
-      .hero { padding: 20px 18px; }
-      .panel { padding: 16px 15px; }
-      .search-box input { width: 155px; }
-      .search-box input:focus { width: 195px; }
+    @media (max-width: 680px) {
+      .topbar-wrap { top: 8px; padding: 0 12px; }
+      .topbar { border-radius: 22px; padding: 10px 14px; gap: 10px; }
+      .brand-sub { display: none; }
+      .container { padding: 16px 12px 0; }
+      .hero { padding: 22px 20px; border-radius: 24px; }
+      .panel { padding: 18px 16px; border-radius: 22px; }
+      .search-box input { width: 145px; }
+      .search-box input:focus { width: 185px; }
       .market-grid { grid-template-columns: repeat(2, 1fr); }
-      .nav-strip { top: 96px; }
+      .nav-dock-wrap { top: 108px; }
+      .sub-tabs { border-radius: 16px; }
     }
   </style>
 </head>
 <body class="color-cn">
   <div id="progress-bar"></div>
 
-  <header class="topbar">
-    <div class="topbar-inner">
+  <!-- Luminous Ambient Light Orbs for Liquid Glass Refraction -->
+  <div class="ambient-bg" aria-hidden="true">
+    <div class="ambient-orb orb-1"></div>
+    <div class="ambient-orb orb-2"></div>
+    <div class="ambient-orb orb-3"></div>
+    <div class="ambient-orb orb-4"></div>
+  </div>
+
+  <!-- Floating Apple Liquid Glass Header -->
+  <div class="topbar-wrap">
+    <header class="topbar glass">
       <div class="brand">
-        <span class="brand-dot"></span>
-        <span>🌍 全球情报晨报</span>
+        <span class="brand-mark">✦</span>
+        <span>全球情报晨报</span>
         <span class="brand-sub">Global Briefing</span>
       </div>
 
       <div class="topbar-controls">
         <div class="search-box">
-          <span class="search-icon">🔍</span>
+          <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="9" cy="9" r="6"></circle>
+            <path d="M13.8 13.8L18 18" stroke-linecap="round"></path>
+          </svg>
           <input id="global-search" type="search" placeholder="搜索全部报道与情报..." />
         </div>
         <select id="date-select" class="date-select" title="切换历史早报日期"></select>
         <button id="color-toggle" class="ctrl-btn" title="切换涨跌配色">红涨绿跌</button>
-        <button id="theme-toggle" class="ctrl-btn" title="切换深色/浅色模式">🌙</button>
+        <button id="theme-toggle" class="ctrl-btn icon-btn" title="切换深色/浅色模式">☾</button>
       </div>
-    </div>
-  </header>
+    </header>
+  </div>
 
   <main class="container">
-    <!-- Hero Section -->
-    <section class="hero" id="hero-section"></section>
+    <!-- Hero Card -->
+    <section class="hero glass" id="hero-section"></section>
 
-    <!-- Sticky Section Filter Strip -->
-    <nav class="nav-strip" id="nav-strip"></nav>
+    <!-- Floating Segmented Glass Navigation -->
+    <div class="nav-dock-wrap">
+      <nav class="nav-strip glass" id="nav-strip"></nav>
+    </div>
 
     <!-- Top 5 Highlights -->
-    <section class="panel" id="sec-highlights"></section>
+    <section class="panel glass" id="sec-highlights"></section>
 
     <!-- Global 20-Ticker Market Dashboard -->
-    <section class="panel" id="sec-markets"></section>
+    <section class="panel glass" id="sec-markets"></section>
 
     <!-- AI 6 Deep Editorial Sections -->
     <div id="editorial-sections"></div>
 
     <!-- Earthquakes + Today Watch -->
     <div class="two-col" id="sec-quake-watch">
-      <section class="panel" id="sec-quakes" style="margin-bottom:0"></section>
-      <section class="panel" id="sec-watch" style="margin-bottom:0"></section>
+      <section class="panel glass" id="sec-quakes" style="margin-bottom:0"></section>
+      <section class="panel glass" id="sec-watch" style="margin-bottom:0"></section>
     </div>
 
-    <!-- Full Searchable Global Raw Intelligence Wire (150-200+ items) -->
-    <section class="panel" id="sec-wire"></section>
+    <!-- Full Searchable Global Raw Intelligence Wire -->
+    <section class="panel glass" id="sec-wire"></section>
   </main>
 
   <footer class="footer" id="footer-info"></footer>
@@ -657,7 +823,7 @@ _HTML_TEMPLATE = r"""<!DOCTYPE html>
 
     function applyTheme() {
       document.documentElement.setAttribute("data-theme", state.theme);
-      document.getElementById("theme-toggle").textContent = state.theme === "dark" ? "☀️" : "🌙";
+      document.getElementById("theme-toggle").textContent = state.theme === "dark" ? "☀" : "☾";
       document.body.classList.toggle("color-cn", state.colorMode === "cn");
       document.body.classList.toggle("color-intl", state.colorMode === "intl");
       document.getElementById("color-toggle").textContent = state.colorMode === "cn" ? "红涨绿跌" : "绿涨红跌";
@@ -667,7 +833,7 @@ _HTML_TEMPLATE = r"""<!DOCTYPE html>
       const sel = document.getElementById("date-select");
       const list = state.archive.length ? state.archive : [{ date: state.data.date, headline: "" }];
       sel.innerHTML = list
-        .map(item => `<option value="${esc(item.date)}" ${item.date === state.data.date ? "selected" : ""}>📅 ${esc(item.date)}</option>`)
+        .map(item => `<option value="${esc(item.date)}" ${item.date === state.data.date ? "selected" : ""}>${esc(item.date)}</option>`)
         .join("");
     }
 
@@ -681,12 +847,11 @@ _HTML_TEMPLATE = r"""<!DOCTYPE html>
       ).join("");
 
       document.getElementById("hero-section").innerHTML = `
-        <div class="hero-meta">
-          <span class="meta-pill accent">📅 ${esc(d.date)}</span>
-          <span class="meta-pill">🕒 ${esc(d.generated_at)}</span>
-          <span class="meta-pill">📡 ${stats.succeeded_sources || 0} 个全球信源</span>
-          <span class="meta-pill">📰 ${totalArticles} 篇 AI 深度报道 · ${stats.total_items || 0} 条原始情报</span>
-          <span class="meta-pill">🤖 ${esc(d.engine || "AI")}</span>
+        <div class="hero-eyebrow">
+          <span class="hero-date-pill"><span class="live-dot"></span>${esc(d.date)} · 晨报特刊</span>
+          <span class="hero-stat">${stats.succeeded_sources || 0} 个全球信源</span>
+          <span class="hero-stat">${totalArticles} 篇 AI 深度解读 · ${stats.total_items || 0} 条情报</span>
+          <span class="hero-stat">${esc(d.generated_at)}</span>
         </div>
         <h1 class="hero-headline">${esc(b.headline || "全球每日情报晨报")}</h1>
         <div class="keyword-row">${keywords}</div>
@@ -707,11 +872,11 @@ _HTML_TEMPLATE = r"""<!DOCTYPE html>
     function renderNavStrip() {
       const sections = (state.data.briefing && state.data.briefing.sections) || [];
       const pills = [
-        { id: "all", label: "🏠 全部总览" },
-        { id: "markets", label: "📈 20项全球行情" },
-        ...sections.map(s => ({ id: s.id, label: `${s.icon || "📌"} ${s.title}` })),
-        { id: "quake_watch", label: "🌋 震情与今日关注" },
-        { id: "wire", label: `📚 原始情报库 (${(state.data.raw_wire || []).length})` },
+        { id: "all", label: "全部总览" },
+        { id: "markets", label: "全球行情" },
+        ...sections.map(s => ({ id: s.id, label: `${s.icon || ""} ${s.title}`.trim() })),
+        { id: "quake_watch", label: "震情与议程" },
+        { id: "wire", label: `原始情报库 (${(state.data.raw_wire || []).length})` },
       ];
       const nav = document.getElementById("nav-strip");
       nav.innerHTML = pills
@@ -722,7 +887,8 @@ _HTML_TEMPLATE = r"""<!DOCTYPE html>
           state.activeSection = btn.getAttribute("data-sec");
           renderNavStrip();
           renderVisibility();
-          window.scrollTo({ top: document.getElementById("nav-strip").offsetTop - 64, behavior: "smooth" });
+          const dock = document.querySelector(".nav-dock-wrap");
+          window.scrollTo({ top: Math.max(0, dock.offsetTop - 80), behavior: "smooth" });
         });
       });
     }
@@ -737,8 +903,8 @@ _HTML_TEMPLATE = r"""<!DOCTYPE html>
       el.style.display = "";
       el.innerHTML = `
         <div class="panel-header">
-          <div class="panel-title">✨ 今日必读焦点</div>
-          <span style="font-size:0.8rem;color:var(--text-muted)">30 秒掌握隔夜全球主线</span>
+          <div class="panel-title">今日焦点</div>
+          <span class="panel-count">30 秒掌握隔夜全球核心主线</span>
         </div>
         <div class="highlights-grid">
           ${list.map((h, i) => `
@@ -749,7 +915,7 @@ _HTML_TEMPLATE = r"""<!DOCTYPE html>
               </div>
               <div class="hl-title">${esc(h.title)}</div>
               <div class="hl-brief">${esc(h.brief)}</div>
-              ${h.url ? `<a class="hl-link" href="${esc(h.url)}" target="_blank" rel="noopener">查看原始报道 ↗</a>` : ""}
+              ${h.url ? `<a class="hl-link" href="${esc(h.url)}" target="_blank" rel="noopener">阅读原文 ↗</a>` : ""}
             </article>
           `).join("")}
         </div>
@@ -765,7 +931,7 @@ _HTML_TEMPLATE = r"""<!DOCTYPE html>
       const el = document.getElementById("sec-markets");
       el.innerHTML = `
         <div class="panel-header">
-          <div class="panel-title">📈 全球跨市场行情看板 <span style="font-size:0.82rem;font-weight:500;color:var(--text-muted)">(${markets.length} 项指标)</span></div>
+          <div class="panel-title">全球跨市场行情 <span class="panel-count">${markets.length} 项核心指标</span></div>
           <div class="sub-tabs" id="mkt-tabs">
             ${groups.map(g => `<button class="sub-tab ${state.marketGroup === g ? "active" : ""}" data-grp="${esc(g)}">${esc(g)}</button>`).join("")}
           </div>
@@ -790,7 +956,7 @@ _HTML_TEMPLATE = r"""<!DOCTYPE html>
             `;
           }).join("")}
         </div>
-        ${commentary ? `<div class="market-commentary"><strong>💡 AI 跨市场联动复盘：</strong>${esc(commentary)}</div>` : ""}
+        ${commentary ? `<div class="market-commentary"><strong>跨市场联动复盘 · </strong>${esc(commentary)}</div>` : ""}
       `;
 
       el.querySelectorAll("#mkt-tabs .sub-tab").forEach(btn => {
@@ -803,14 +969,13 @@ _HTML_TEMPLATE = r"""<!DOCTYPE html>
 
     function matchesQueryObj(obj) {
       if (!state.query) return true;
-      const q = state.query.toLowerCase();
-      return JSON.stringify(obj).toLowerCase().includes(q);
+      return JSON.stringify(obj).toLowerCase().includes(state.query.toLowerCase());
     }
 
     function importanceBadge(imp) {
-      if (imp === "重大") return `<span class="badge badge-high">🔥 重大</span>`;
-      if (imp === "趋势") return `<span class="badge badge-trend">🧭 趋势</span>`;
-      return `<span class="badge badge-mid">📌 ${esc(imp || "关注")}</span>`;
+      if (imp === "重大") return `<span class="badge badge-high">重大</span>`;
+      if (imp === "趋势") return `<span class="badge badge-trend">趋势</span>`;
+      return `<span class="badge badge-mid">${esc(imp || "关注")}</span>`;
     }
 
     function renderEditorialSections() {
@@ -823,9 +988,9 @@ _HTML_TEMPLATE = r"""<!DOCTYPE html>
         const displayStyle = (hiddenByTab || hiddenBySearch) ? "display:none" : "";
 
         return `
-          <section class="panel editorial-sec" data-sec-id="${esc(sec.id)}" style="${displayStyle}">
+          <section class="panel glass editorial-sec" data-sec-id="${esc(sec.id)}" style="${displayStyle}">
             <div class="panel-header">
-              <div class="panel-title">${esc(sec.icon || "📌")} ${esc(sec.title)} <span style="font-size:0.82rem;font-weight:500;color:var(--text-muted)">(${items.length} 篇深度报道)</span></div>
+              <div class="panel-title">${esc(sec.icon || "")} ${esc(sec.title)} <span class="panel-count">${items.length} 篇深度报道</span></div>
             </div>
             ${sec.lead ? `<div class="panel-lead">${esc(sec.lead)}</div>` : ""}
             ${items.length ? `
@@ -860,8 +1025,8 @@ _HTML_TEMPLATE = r"""<!DOCTYPE html>
 
       document.getElementById("sec-quakes").innerHTML = `
         <div class="panel-header">
-          <div class="panel-title">🌋 全球地震实时监测 (USGS M4.5+)</div>
-          <span style="font-size:0.78rem;color:var(--text-muted)">过去 ${state.data.lookback_hours || 24}h · 共 ${quakes.length} 次</span>
+          <div class="panel-title">🌋 全球震情监测</div>
+          <span class="panel-count">USGS M4.5+ · ${quakes.length} 次</span>
         </div>
         ${quakes.length ? `
           <div class="quake-list">
@@ -873,21 +1038,22 @@ _HTML_TEMPLATE = r"""<!DOCTYPE html>
                   <div class="quake-info">
                     <div class="quake-place">${esc(q.place)}</div>
                     <div class="quake-meta">
-                      北京时间 ${esc(q.time_bjt)} · 深度 ${q.depth_km !== null ? esc(q.depth_km) + "km" : "未知"}
-                      ${q.tsunami_alert ? ' · <strong style="color:var(--crimson)">⚠️ 海啸预警</strong>' : ""}
+                      ${esc(q.time_bjt)} · 深度 ${q.depth_km !== null ? esc(q.depth_km) + "km" : "未知"}
+                      ${q.tsunami_alert ? ' · <strong style="color:var(--red)">海啸预警</strong>' : ""}
                     </div>
                   </div>
-                  ${q.link ? `<a class="source-pill" href="${esc(q.link)}" target="_blank" rel="noopener">详情 ↗</a>` : ""}
+                  ${q.link ? `<a class="source-pill" href="${esc(q.link)}" target="_blank" rel="noopener">USGS ↗</a>` : ""}
                 </div>
               `;
             }).join("")}
           </div>
-        ` : `<div class="empty-state">过去 24 小时无 M4.5+ 显著地震记录</div>`}
+        ` : `<div class="empty-state">过去 24 小时无 M4.5+ 显著地震</div>`}
       `;
 
       document.getElementById("sec-watch").innerHTML = `
         <div class="panel-header">
-          <div class="panel-title">📅 今日重点关注与议程</div>
+          <div class="panel-title">今日重点关注</div>
+          <span class="panel-count">后续跟踪议程</span>
         </div>
         ${watch.length ? `
           <div class="watch-list">
@@ -929,9 +1095,9 @@ _HTML_TEMPLATE = r"""<!DOCTYPE html>
       const el = document.getElementById("sec-wire");
       el.innerHTML = `
         <div class="panel-header">
-          <div class="panel-title">📚 全球原始情报流 <span style="font-size:0.82rem;font-weight:500;color:var(--text-muted)">(共 ${filtered.length} 条可直达原文)</span></div>
+          <div class="panel-title">全球原始情报流 <span class="panel-count">${filtered.length} 条可直达原文</span></div>
         </div>
-        <div class="sub-tabs" id="wire-tabs" style="margin-bottom:14px">
+        <div class="sub-tabs" id="wire-tabs" style="margin-bottom:16px">
           ${cats.map(c => {
             const label = c === "all" ? catLabels.all : `${catLabels[c]} (${catCounts[c]})`;
             return `<button class="sub-tab ${state.wireCat === c ? "active" : ""}" data-cat="${esc(c)}">${esc(label)}</button>`;
@@ -946,8 +1112,8 @@ _HTML_TEMPLATE = r"""<!DOCTYPE html>
                   <a class="wire-title" href="${esc(it.link)}" target="_blank" rel="noopener">${esc(it.title)} ↗</a>
                   ${it.summary ? `<div class="wire-summary">${esc(it.summary)}</div>` : ""}
                   <div class="wire-meta">
-                    <span>📡 ${esc(it.source)}</span>
-                    <span>🕒 ${esc(it.time)}</span>
+                    <span>${esc(it.source)}</span>
+                    <span>${esc(it.time)}</span>
                   </div>
                 </div>
               </div>
@@ -985,7 +1151,7 @@ _HTML_TEMPLATE = r"""<!DOCTYPE html>
     function renderFooter() {
       const d = state.data;
       document.getElementById("footer-info").textContent =
-        `🌍 全球情报晨报 · 自动生成于 ${d.generated_at} · 覆盖 ${d.stats?.succeeded_sources || 0} 个全球权威信源 · 由 GitHub Actions + Gemini 全自动驱动`;
+        `Global Morning Briefing · 更新于 ${d.generated_at} · 覆盖 ${d.stats?.succeeded_sources || 0} 个全球信源 · Powered by GitHub Actions & Gemini`;
     }
 
     function renderAllSections() {
@@ -1016,12 +1182,11 @@ _HTML_TEMPLATE = r"""<!DOCTYPE html>
         renderDateSelector();
         renderAllSections();
       } catch (err) {
-        alert(`加载 ${dateStr} 历史早报失败（本地 file:// 模式下仅支持查看当日内嵌版，部署到 GitHub Pages 后可自由翻阅过去 30 天归档）：${err}`);
+        alert(`加载 ${dateStr} 历史早报失败：${err}`);
         renderDateSelector();
       }
     }
 
-    // Event wiring
     document.getElementById("theme-toggle").addEventListener("click", () => {
       state.theme = state.theme === "dark" ? "light" : "dark";
       localStorage.setItem("gb_theme", state.theme);
@@ -1055,16 +1220,14 @@ _HTML_TEMPLATE = r"""<!DOCTYPE html>
 
     window.addEventListener("scroll", () => {
       const h = document.documentElement;
-      const pct = (h.scrollTop / (h.scrollHeight - h.clientHeight || 1)) * 100;
+      const pct = (h.scrollTop / Math.max(1, h.scrollHeight - h.clientHeight)) * 100;
       document.getElementById("progress-bar").style.width = `${Math.min(100, Math.max(0, pct))}%`;
     });
 
-    // Init
     applyTheme();
     renderDateSelector();
     renderAllSections();
 
-    // Support ?date=YYYY-MM-DD deep link from WeCom push
     const params = new URLSearchParams(window.location.search);
     const reqDate = params.get("date");
     if (reqDate && reqDate !== state.data.date && window.location.protocol.startsWith("http")) {

@@ -51,6 +51,9 @@ import yfinance as yf  # noqa: E402
 
 from .config import (  # noqa: E402
     ARXIV_API_URL,
+    BAIDU_HOT_URL,
+    BILIBILI_HOTSEARCH_URL,
+    BILIBILI_POPULAR_URL,
     BJT,
     HF_DAILY_PAPERS_URL,
     HN_ITEM_URL_TEMPLATE,
@@ -58,6 +61,7 @@ from .config import (  # noqa: E402
     HTTP_USER_AGENT,
     MARKET_TICKERS,
     RSS_SOURCES,
+    TOUTIAO_HOT_URL,
     USGS_EARTHQUAKE_URL,
     Settings,
 )
@@ -120,6 +124,10 @@ class BriefingData:
     hf_papers: List[NewsItem] = field(default_factory=list)
     medicine_news: List[NewsItem] = field(default_factory=list)
     space_energy_news: List[NewsItem] = field(default_factory=list)
+    sports_news: List[NewsItem] = field(default_factory=list)
+    entertainment_news: List[NewsItem] = field(default_factory=list)
+    hot_trends: List[NewsItem] = field(default_factory=list)
+    bilibili_videos: List[NewsItem] = field(default_factory=list)
     finance_news: List[NewsItem] = field(default_factory=list)
     market_quotes: List[MarketQuote] = field(default_factory=list)
     source_stats: Dict[str, Any] = field(default_factory=dict)
@@ -437,6 +445,157 @@ def _fetch_hf_daily_papers(
         return [], str(exc)
 
 
+def _format_views(num: int) -> str:
+    if num >= 10000:
+        return f"{num / 10000:.1f}万"
+    return str(num)
+
+
+def _fetch_toutiao_hot(timeout: int, max_items: int = 28) -> Tuple[List[NewsItem], Optional[str]]:
+    try:
+        resp = _http_get(TOUTIAO_HOT_URL, timeout=timeout)
+        rows = resp.json().get("data") or []
+        items: List[NewsItem] = []
+        now_str = datetime.now(BJT).strftime("%m-%d %H:%M")
+        for idx, row in enumerate(rows[:max_items], 1):
+            title = _clean_text(row.get("Title", ""), max_len=160)
+            if not title:
+                continue
+            hot_val = int(row.get("HotValue") or 0)
+            cats = row.get("InterestCategory") or []
+            label = row.get("LabelDesc") or (cats[0] if cats else "热榜")
+            link = (row.get("Url") or "").strip()
+            items.append(
+                NewsItem(
+                    source="今日头条热榜",
+                    title=title,
+                    link=link,
+                    published_bjt=now_str,
+                    summary=f"全网热度 {_format_views(hot_val)} · 标签：{label}",
+                    timestamp_utc=float(max_items - idx),
+                    category="hot_trends",
+                    extra={"rank": idx, "hot": hot_val, "tag": label, "cats": cats},
+                )
+            )
+        return items, None
+    except Exception as exc:
+        logger.warning("Toutiao hot board fetch failed: %s", exc)
+        return [], str(exc)
+
+
+def _fetch_baidu_hot(timeout: int, max_items: int = 20) -> Tuple[List[NewsItem], Optional[str]]:
+    try:
+        resp = _http_get(BAIDU_HOT_URL, timeout=timeout)
+        cards = (resp.json().get("data") or {}).get("cards") or []
+        content = (cards[0].get("content") or []) if cards else []
+        if content and isinstance(content[0], dict) and "content" in content[0]:
+            rows = content[0].get("content") or []
+        else:
+            rows = content
+
+        items: List[NewsItem] = []
+        now_str = datetime.now(BJT).strftime("%m-%d %H:%M")
+        for idx, row in enumerate(rows[:max_items], 1):
+            word = _clean_text(row.get("word") or row.get("query") or "", max_len=140)
+            if not word:
+                continue
+            desc = _clean_text(row.get("desc", ""), max_len=180)
+            link = (row.get("url") or row.get("appUrl") or f"https://www.baidu.com/s?wd={quote(word)}").strip()
+            hot_score = int(row.get("hotScore") or 0)
+            items.append(
+                NewsItem(
+                    source="百度热搜",
+                    title=word,
+                    link=link,
+                    published_bjt=now_str,
+                    summary=desc or (f"热度 {_format_views(hot_score)}" if hot_score else "实时热搜"),
+                    timestamp_utc=float(max_items - idx),
+                    category="hot_trends",
+                    extra={"rank": idx, "hot": hot_score},
+                )
+            )
+        return items, None
+    except Exception as exc:
+        logger.warning("Baidu hot search fetch failed: %s", exc)
+        return [], str(exc)
+
+
+def _fetch_bilibili_popular(timeout: int, max_items: int = 24) -> Tuple[List[NewsItem], Optional[str]]:
+    try:
+        resp = _http_get(BILIBILI_POPULAR_URL, timeout=timeout)
+        rows = (resp.json().get("data") or {}).get("list") or []
+        items: List[NewsItem] = []
+        for row in rows[:max_items]:
+            title = _clean_text(row.get("title", ""), max_len=160)
+            bvid = row.get("bvid") or ""
+            if not title or not bvid:
+                continue
+            tname = row.get("tname") or "热门"
+            owner = (row.get("owner") or {}).get("name") or "UP主"
+            stat = row.get("stat") or {}
+            views = int(stat.get("view") or 0)
+            danmaku = int(stat.get("danmaku") or 0)
+            pubdate = row.get("pubdate")
+            pub_bjt = (
+                datetime.fromtimestamp(pubdate, tz=timezone.utc).astimezone(BJT).strftime("%m-%d %H:%M")
+                if pubdate
+                else "热门"
+            )
+            desc = _clean_text(row.get("desc") or (row.get("rcmd_reason") or {}).get("content") or "", max_len=160)
+            items.append(
+                NewsItem(
+                    source=f"B站 · {tname}",
+                    title=title,
+                    link=f"https://www.bilibili.com/video/{bvid}",
+                    published_bjt=pub_bjt,
+                    summary=f"UP主: {owner} · 播放 {_format_views(views)} · 弹幕 {_format_views(danmaku)}" + (f" | {desc}" if desc else ""),
+                    timestamp_utc=float(pubdate or 0),
+                    category="bilibili_videos",
+                    extra={
+                        "bvid": bvid,
+                        "tname": tname,
+                        "owner": owner,
+                        "views": views,
+                        "views_str": _format_views(views),
+                        "reason": (row.get("rcmd_reason") or {}).get("content") or "",
+                    },
+                )
+            )
+        return items, None
+    except Exception as exc:
+        logger.warning("Bilibili popular videos fetch failed: %s", exc)
+        return [], str(exc)
+
+
+def _fetch_bilibili_hotsearch(timeout: int, max_items: int = 16) -> Tuple[List[NewsItem], Optional[str]]:
+    try:
+        resp = _http_get(BILIBILI_HOTSEARCH_URL, timeout=timeout)
+        rows = ((resp.json().get("data") or {}).get("trending") or {}).get("list") or []
+        items: List[NewsItem] = []
+        now_str = datetime.now(BJT).strftime("%m-%d %H:%M")
+        for idx, row in enumerate(rows[:max_items], 1):
+            kw = _clean_text(row.get("show_name") or row.get("keyword") or "", max_len=120)
+            if not kw:
+                continue
+            score = int(row.get("heat_score") or 0)
+            items.append(
+                NewsItem(
+                    source="B站热搜视频",
+                    title=kw,
+                    link=f"https://search.bilibili.com/all?keyword={quote(kw)}",
+                    published_bjt=now_str,
+                    summary=f"B站视频热搜榜 #{idx} · 热度 {_format_views(score)}（点击直达相关吃瓜/热点视频）",
+                    timestamp_utc=float(max_items - idx),
+                    category="hot_trends",
+                    extra={"rank": idx, "hot": score},
+                )
+            )
+        return items, None
+    except Exception as exc:
+        logger.warning("Bilibili hot search fetch failed: %s", exc)
+        return [], str(exc)
+
+
 def _fetch_single_ticker_yahoo_api(
     spec: Dict[str, str], timeout: int = 12
 ) -> Tuple[Optional[MarketQuote], Optional[str]]:
@@ -595,11 +754,26 @@ def fetch_all_data(settings: Settings) -> BriefingData:
         fut_hf = pool.submit(_fetch_hf_daily_papers, settings.request_timeout, 8)
         futures[fut_hf] = ("hf", "tech_ai")
 
-        # 6. Submit yfinance 20 global market tickers
+        # 6. Submit Chinese Hot Trends & Bilibili Popular Videos
+        fut_tt = pool.submit(_fetch_toutiao_hot, settings.request_timeout, 28)
+        futures[fut_tt] = ("hot_trends", "toutiao")
+
+        fut_bd = pool.submit(_fetch_baidu_hot, settings.request_timeout, 20)
+        futures[fut_bd] = ("hot_trends", "baidu")
+
+        fut_bili_hot = pool.submit(_fetch_bilibili_hotsearch, settings.request_timeout, 16)
+        futures[fut_bili_hot] = ("hot_trends", "bili_hot")
+
+        fut_bili_vid = pool.submit(_fetch_bilibili_popular, settings.request_timeout, 24)
+        futures[fut_bili_vid] = ("bilibili_videos", "bili_pop")
+
+        # 7. Submit yfinance 20 global market tickers
         quote_map: Dict[str, MarketQuote] = {}
         for spec in MARKET_TICKERS:
             fut_mkt = pool.submit(_fetch_single_ticker, spec)
             futures[fut_mkt] = ("market", spec["symbol"])
+
+        hot_trends_buf: List[NewsItem] = []
 
         # Collect results
         for fut in as_completed(futures):
@@ -640,6 +814,20 @@ def fetch_all_data(settings: Settings) -> BriefingData:
                     else:
                         succeeded_count += 1
                         data.hf_papers = hf_items
+                elif kind == "hot_trends":
+                    trend_items, err = fut.result()
+                    if err:
+                        failed_sources.append(f"API:{tag}")
+                    else:
+                        succeeded_count += 1
+                        hot_trends_buf.extend(trend_items)
+                elif kind == "bilibili_videos":
+                    vid_items, err = fut.result()
+                    if err:
+                        failed_sources.append("API:BilibiliPopular")
+                    else:
+                        succeeded_count += 1
+                        data.bilibili_videos = vid_items
                 elif kind == "market":
                     quote_obj, err = fut.result()
                     if err or quote_obj is None:
@@ -654,14 +842,17 @@ def fetch_all_data(settings: Settings) -> BriefingData:
     # Preserve configured market ticker order
     data.market_quotes = [quote_map[s["symbol"]] for s in MARKET_TICKERS if s["symbol"] in quote_map]
 
-    # Deduplicate with generous caps for a rich, broad web newspaper
+    # Deduplicate with generous caps for a comprehensive daily newspaper
     data.world_news = _deduplicate_items(rss_results["world"], max_items=40)
     data.asia_china_news = _deduplicate_items(rss_results["asia_china"], max_items=28)
     data.disaster_alerts = _deduplicate_items(rss_results["disasters_rss"], max_items=10)
     data.finance_news = _deduplicate_items(rss_results["finance"], max_items=35)
-    data.tech_news = _deduplicate_items(rss_results["tech_ai"], max_items=35)
+    data.tech_news = _deduplicate_items(rss_results["tech_ai"], max_items=36)
     data.medicine_news = _deduplicate_items(rss_results["medicine"], max_items=24)
     data.space_energy_news = _deduplicate_items(rss_results["space_energy"], max_items=18)
+    data.sports_news = _deduplicate_items(rss_results["sports"], max_items=36)
+    data.entertainment_news = _deduplicate_items(rss_results["entertainment"], max_items=40)
+    data.hot_trends = _deduplicate_items(hot_trends_buf, max_items=55)
 
     total_news = (
         len(data.world_news)
@@ -674,6 +865,10 @@ def fetch_all_data(settings: Settings) -> BriefingData:
         + len(data.hf_papers)
         + len(data.medicine_news)
         + len(data.space_energy_news)
+        + len(data.sports_news)
+        + len(data.entertainment_news)
+        + len(data.hot_trends)
+        + len(data.bilibili_videos)
     )
 
     data.source_stats = {
@@ -693,6 +888,10 @@ def fetch_all_data(settings: Settings) -> BriefingData:
             "hf_papers": len(data.hf_papers),
             "medicine_news": len(data.medicine_news),
             "space_energy_news": len(data.space_energy_news),
+            "sports_news": len(data.sports_news),
+            "entertainment_news": len(data.entertainment_news),
+            "hot_trends": len(data.hot_trends),
+            "bilibili_videos": len(data.bilibili_videos),
         },
     }
     return data

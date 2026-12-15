@@ -100,6 +100,7 @@ RSS_SOURCES: Dict[str, List[Dict[str, str]]] = {
         {"name": "Ars Technica", "url": "https://feeds.arstechnica.com/arstechnica/index"},
         {"name": "Wired", "url": "https://www.wired.com/feed/rss"},
         {"name": "IEEE Spectrum", "url": "https://spectrum.ieee.org/feeds/feed.rss"},
+        {"name": "少数派 SSPai", "url": "https://sspai.com/feed"},
         {"name": "IT之家", "url": "https://www.ithome.com/rss/"},
         {
             "name": "Google News 科技(中文)",
@@ -124,7 +125,41 @@ RSS_SOURCES: Dict[str, List[Dict[str, str]]] = {
         {"name": "Phys.org Science", "url": "https://phys.org/rss-feed/"},
         {"name": "CleanTechnica", "url": "https://cleantechnica.com/feed/"},
     ],
+    # 8. 体育全视野（NBA / 足球 / 欧冠 / F1 / 综合体育）
+    "sports": [
+        {"name": "BBC Sport", "url": "https://feeds.bbci.co.uk/sport/rss.xml"},
+        {"name": "BBC 足球", "url": "https://feeds.bbci.co.uk/sport/football/rss.xml"},
+        {"name": "BBC 篮球/NBA", "url": "https://feeds.bbci.co.uk/sport/basketball/rss.xml"},
+        {"name": "BBC F1赛车", "url": "https://feeds.bbci.co.uk/sport/formula1/rss.xml"},
+        {"name": "Sky Sports", "url": "https://www.skysports.com/rss/12040"},
+        {"name": "CBS Sports", "url": "https://www.cbssports.com/rss/headlines/"},
+        {"name": "Yahoo Sports", "url": "https://sports.yahoo.com/rss/"},
+        {
+            "name": "Google News 体育(中文)",
+            "url": "https://news.google.com/rss/headlines/section/topic/SPORTS?hl=zh-CN&gl=CN&ceid=CN:zh-Hans",
+        },
+    ],
+    # 9. 娱乐大瓜、明星绯闻八卦、影视与游戏潮流
+    "entertainment": [
+        {
+            "name": "Google News 娱乐(中文)",
+            "url": "https://news.google.com/rss/headlines/section/topic/ENTERTAINMENT?hl=zh-CN&gl=CN&ceid=CN:zh-Hans",
+        },
+        {"name": "Page Six 欧美八卦", "url": "https://pagesix.com/feed/"},
+        {"name": "TMZ 娱乐突发", "url": "https://www.tmz.com/rss.xml"},
+        {"name": "E! Online", "url": "https://www.eonline.com/syndication/feeds/rssfeeds/topstories.xml"},
+        {"name": "Variety 好莱坞", "url": "https://variety.com/feed/"},
+        {"name": "Hollywood Reporter", "url": "https://www.hollywoodreporter.com/feed/"},
+        {"name": "BBC Entertainment", "url": "https://feeds.bbci.co.uk/news/entertainment_and_arts/rss.xml"},
+        {"name": "IGN 游戏影视", "url": "https://feeds.feedburner.com/ign/all"},
+    ],
 }
+
+# 国内实时热搜与吃瓜视频官方公开接口
+TOUTIAO_HOT_URL = "https://www.toutiao.com/hot-event/hot-board/?origin=toutiao_pc"
+BAIDU_HOT_URL = "https://top.baidu.com/api/board?platform=wise&tab=realtime"
+BILIBILI_POPULAR_URL = "https://api.bilibili.com/x/web-interface/popular?ps=30&pn=1"
+BILIBILI_HOTSEARCH_URL = "https://api.bilibili.com/x/web-interface/wbi/search/square?limit=20"
 
 # USGS 24h M4.5+ Earthquakes GeoJSON Feed
 USGS_EARTHQUAKE_URL = (

@@ -24,8 +24,12 @@ def _build_raw_wire(data: BriefingData) -> List[Dict[str, Any]]:
         ("hacker_news", "🔥 Hacker News", data.hn_stories),
         ("hf_papers", "🤗 HF 热门论文", data.hf_papers),
         ("arxiv", "📄 arXiv 论文", data.arxiv_papers),
+        ("sports", "⚽ 体育赛场", data.sports_news),
         ("medicine", "🧬 医学科学", data.medicine_news),
         ("space_energy", "⚡ 航天能源", data.space_energy_news),
+        ("entertainment", "🍉 娱乐八卦", data.entertainment_news),
+        ("hot_trends", "🔥 全网热搜", data.hot_trends),
+        ("bilibili", "🎬 B站热门视频", data.bilibili_videos),
         ("disasters", "🌪️ 灾害速报", data.disaster_alerts),
     ]
     wire: List[Dict[str, Any]] = []
@@ -100,6 +104,29 @@ def build_site(
                 "link": q.link,
             }
             for q in data.earthquakes
+        ],
+        "hot_trends": [
+            {
+                "source": t.source,
+                "title": t.title,
+                "summary": t.summary,
+                "link": t.link,
+                "rank": t.extra.get("rank", 0),
+                "tag": t.extra.get("tag", ""),
+            }
+            for t in data.hot_trends
+        ],
+        "bilibili_videos": [
+            {
+                "title": v.title,
+                "link": v.link,
+                "tname": v.extra.get("tname", "热门"),
+                "owner": v.extra.get("owner", ""),
+                "views_str": v.extra.get("views_str", ""),
+                "reason": v.extra.get("reason", ""),
+                "time": v.published_bjt,
+            }
+            for v in data.bilibili_videos
         ],
         "raw_wire": _build_raw_wire(data),
     }
@@ -631,6 +658,97 @@ _HTML_TEMPLATE = r"""<!DOCTYPE html>
       background: var(--accent); color: #fff; border-color: var(--accent); opacity: 1;
     }
 
+    /* AI Domain Insights Cockpit (8 Domains At-a-Glance) */
+    .insights-grid {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); gap: 14px;
+    }
+    .insight-card {
+      background: var(--glass-card-bg);
+      border: 1px solid var(--glass-border);
+      box-shadow: var(--glass-inner-glow), 0 6px 22px -8px rgba(15, 23, 42, 0.08);
+      border-radius: var(--radius-lg);
+      padding: 18px 19px 16px;
+      display: flex; flex-direction: column;
+      cursor: pointer;
+      transition: transform 0.28s var(--spring), box-shadow 0.28s var(--spring), background 0.2s;
+    }
+    .insight-card:hover {
+      transform: translateY(-3px) scale(1.008);
+      background: var(--glass-card-hover);
+      box-shadow: var(--glass-inner-glow), var(--glass-shadow-hover);
+    }
+    .ins-head {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      margin-bottom: 10px;
+    }
+    .ins-domain {
+      font-size: 0.96rem; font-weight: 720; display: flex; align-items: center; gap: 7px;
+      color: var(--text);
+    }
+    .ins-body {
+      font-size: 0.85rem; color: var(--text-secondary); line-height: 1.68;
+      flex: 1; margin-bottom: 12px;
+    }
+    .ins-foot {
+      font-size: 0.76rem; font-weight: 620; color: var(--accent);
+      display: flex; align-items: center; justify-content: space-between;
+      padding-top: 9px; border-top: 1px solid var(--divider);
+    }
+
+    /* Hot Search & Bilibili Gossip Video Hub */
+    .trend-list { display: flex; flex-direction: column; gap: 7px; }
+    .trend-row {
+      display: flex; align-items: center; gap: 11px; padding: 10px 13px;
+      border-radius: var(--radius-md);
+      background: var(--glass-card-bg); border: 1px solid var(--glass-border-subtle);
+      transition: background 0.16s, transform 0.2s var(--spring);
+    }
+    .trend-row:hover { background: var(--glass-card-hover); transform: translateX(3px); }
+    .trend-rank {
+      min-width: 26px; height: 26px; border-radius: 8px;
+      display: inline-flex; align-items: center; justify-content: center;
+      font-size: 0.76rem; font-weight: 800; font-variant-numeric: tabular-nums;
+      background: var(--glass-pill-bg); color: var(--text-muted);
+    }
+    .trend-rank.top3 {
+      background: linear-gradient(135deg, #ff3b30, #ff9500);
+      color: #fff; box-shadow: 0 3px 10px rgba(255, 59, 48, 0.28);
+    }
+    .trend-main { flex: 1; min-width: 0; }
+    .trend-title {
+      font-size: 0.88rem; font-weight: 640; color: var(--text); display: block;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .trend-title:hover { color: var(--accent); opacity: 1; }
+    .trend-meta { font-size: 0.72rem; color: var(--text-muted); margin-top: 2px; }
+
+    .video-grid {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 10px;
+    }
+    .video-card {
+      display: flex; flex-direction: column; padding: 13px 14px;
+      border-radius: var(--radius-md);
+      background: var(--glass-card-bg); border: 1px solid var(--glass-border);
+      box-shadow: var(--glass-inner-glow);
+      transition: transform 0.24s var(--spring), background 0.18s;
+      color: var(--text);
+    }
+    .video-card:hover {
+      transform: translateY(-2px); background: var(--glass-card-hover); opacity: 1;
+    }
+    .video-top {
+      display: flex; align-items: center; justify-content: space-between; gap: 6px;
+      margin-bottom: 7px; font-size: 0.71rem;
+    }
+    .video-title {
+      font-size: 0.87rem; font-weight: 660; line-height: 1.42; color: var(--text);
+      margin-bottom: 8px; flex: 1;
+    }
+    .video-foot {
+      font-size: 0.72rem; color: var(--text-muted);
+      display: flex; justify-content: space-between; align-items: center; gap: 6px;
+    }
+
     /* Two-Column Earthquakes + Today Watch */
     .two-col {
       display: grid; grid-template-columns: 1.15fr 0.85fr; gap: 20px; margin-bottom: 22px;
@@ -774,14 +892,23 @@ _HTML_TEMPLATE = r"""<!DOCTYPE html>
       <nav class="nav-strip glass" id="nav-strip"></nav>
     </div>
 
-    <!-- Top 5 Highlights -->
+    <!-- AI 8-Domain Synthesis Cockpit (Dedicated Panel!) -->
+    <section class="panel glass" id="sec-ai-insights"></section>
+
+    <!-- Top Highlights -->
     <section class="panel glass" id="sec-highlights"></section>
 
     <!-- Global 20-Ticker Market Dashboard -->
     <section class="panel glass" id="sec-markets"></section>
 
-    <!-- AI 6 Deep Editorial Sections -->
+    <!-- AI 8 Deep Editorial Sections -->
     <div id="editorial-sections"></div>
+
+    <!-- Domestic Hot Search & Bilibili Gossip Video Hub -->
+    <div class="two-col" id="sec-gossip-hub">
+      <section class="panel glass" id="sec-hot-trends" style="margin-bottom:0"></section>
+      <section class="panel glass" id="sec-bili-videos" style="margin-bottom:0"></section>
+    </div>
 
     <!-- Earthquakes + Today Watch -->
     <div class="two-col" id="sec-quake-watch">
@@ -804,8 +931,9 @@ _HTML_TEMPLATE = r"""<!DOCTYPE html>
       archive: window.__ARCHIVE_INDEX__ || [],
       activeSection: "all",
       marketGroup: "全部",
+      trendSource: "全部",
       wireCat: "all",
-      wireLimit: 30,
+      wireLimit: 36,
       query: "",
       colorMode: localStorage.getItem("gb_color") || "cn",
       theme: localStorage.getItem("gb_theme") || "light",
@@ -873,8 +1001,10 @@ _HTML_TEMPLATE = r"""<!DOCTYPE html>
       const sections = (state.data.briefing && state.data.briefing.sections) || [];
       const pills = [
         { id: "all", label: "全部总览" },
+        { id: "ai_insights", label: "🧠 AI 全域分析" },
         { id: "markets", label: "全球行情" },
-        ...sections.map(s => ({ id: s.id, label: `${s.icon || ""} ${s.title}`.trim() })),
+        ...sections.map(s => ({ id: s.id, label: `${s.icon || ""} ${s.title.split("（")[0]}`.trim() })),
+        { id: "gossip_hub", label: "🎬 热搜与吃瓜视频" },
         { id: "quake_watch", label: "震情与议程" },
         { id: "wire", label: `原始情报库 (${(state.data.raw_wire || []).length})` },
       ];
@@ -891,6 +1021,107 @@ _HTML_TEMPLATE = r"""<!DOCTYPE html>
           window.scrollTo({ top: Math.max(0, dock.offsetTop - 80), behavior: "smooth" });
         });
       });
+    }
+
+    function renderAiInsights() {
+      const list = ((state.data.briefing && state.data.briefing.domain_insights) || []).filter(matchesQueryObj);
+      const el = document.getElementById("sec-ai-insights");
+      if (!list.length) {
+        el.style.display = "none";
+        return;
+      }
+      el.innerHTML = `
+        <div class="panel-header">
+          <div class="panel-title">🧠 AI 全领域深度复盘 <span class="panel-count">一屏看懂各领域到底发生了什么</span></div>
+        </div>
+        <div class="insights-grid">
+          ${list.map(ins => `
+            <article class="insight-card" data-jump="${esc(ins.section_id || "all")}">
+              <div class="ins-head">
+                <div class="ins-domain"><span>${esc(ins.icon || "✦")}</span><span>${esc(ins.domain)}</span></div>
+                ${ins.mood ? `<span class="badge badge-accent">${esc(ins.mood)}</span>` : ""}
+              </div>
+              <p class="ins-body">${esc(ins.what_happened)}</p>
+              <div class="ins-foot">
+                <span>点击展开本领域全部报道</span>
+                <span>→</span>
+              </div>
+            </article>
+          `).join("")}
+        </div>
+      `;
+      el.querySelectorAll(".insight-card").forEach(card => {
+        card.addEventListener("click", () => {
+          const target = card.getAttribute("data-jump");
+          if (target) {
+            state.activeSection = target;
+            renderNavStrip();
+            renderVisibility();
+            const dock = document.querySelector(".nav-dock-wrap");
+            window.scrollTo({ top: Math.max(0, dock.offsetTop - 80), behavior: "smooth" });
+          }
+        });
+      });
+    }
+
+    function renderGossipHub() {
+      const trends = (state.data.hot_trends || []).filter(matchesQueryObj);
+      const sources = ["全部", ...Array.from(new Set(trends.map(t => t.source)))];
+      const filteredTrends = state.trendSource === "全部" ? trends : trends.filter(t => t.source === state.trendSource);
+      const videos = (state.data.bilibili_videos || []).filter(matchesQueryObj);
+
+      const trendEl = document.getElementById("sec-hot-trends");
+      trendEl.innerHTML = `
+        <div class="panel-header">
+          <div class="panel-title">🔥 全网实时热搜吃瓜榜 <span class="panel-count">${filteredTrends.length} 条</span></div>
+          <div class="sub-tabs" id="trend-tabs">
+            ${sources.map(s => `<button class="sub-tab ${state.trendSource === s ? "active" : ""}" data-src="${esc(s)}">${esc(s)}</button>`).join("")}
+          </div>
+        </div>
+        ${filteredTrends.length ? `
+          <div class="trend-list">
+            ${filteredTrends.slice(0, 18).map((t, idx) => `
+              <div class="trend-row">
+                <span class="trend-rank ${idx < 3 ? "top3" : ""}">${String(idx + 1).padStart(2, "0")}</span>
+                <div class="trend-main">
+                  <a class="trend-title" href="${esc(t.link)}" target="_blank" rel="noopener">${esc(t.title)}</a>
+                  <div class="trend-meta">${esc(t.source)} · ${esc(t.summary)}</div>
+                </div>
+              </div>
+            `).join("")}
+          </div>
+        ` : `<div class="empty-state">暂无匹配热搜</div>`}
+      `;
+      trendEl.querySelectorAll("#trend-tabs .sub-tab").forEach(btn => {
+        btn.addEventListener("click", () => {
+          state.trendSource = btn.getAttribute("data-src");
+          renderGossipHub();
+        });
+      });
+
+      const vidEl = document.getElementById("sec-bili-videos");
+      vidEl.innerHTML = `
+        <div class="panel-header">
+          <div class="panel-title">🎬 B站当下热门视频 <span class="panel-count">吃瓜 · 娱乐 · 热点直达</span></div>
+        </div>
+        ${videos.length ? `
+          <div class="video-grid">
+            ${videos.slice(0, 14).map(v => `
+              <a class="video-card" href="${esc(v.link)}" target="_blank" rel="noopener">
+                <div class="video-top">
+                  <span class="badge badge-muted">${esc(v.tname || "热门")}</span>
+                  <span style="color:var(--accent);font-weight:650">▶ ${esc(v.views_str)}</span>
+                </div>
+                <div class="video-title">${esc(v.title)}</div>
+                <div class="video-foot">
+                  <span>UP: ${esc(v.owner)}</span>
+                  <span>${esc(v.reason || v.time)}</span>
+                </div>
+              </a>
+            `).join("")}
+          </div>
+        ` : `<div class="empty-state">暂无匹配视频</div>`}
+      `;
     }
 
     function renderHighlights() {
@@ -1141,8 +1372,11 @@ _HTML_TEMPLATE = r"""<!DOCTYPE html>
 
     function renderVisibility() {
       const s = state.activeSection;
+      const hasInsights = ((state.data.briefing && state.data.briefing.domain_insights) || []).length > 0;
+      document.getElementById("sec-ai-insights").style.display = (hasInsights && (s === "all" || s === "ai_insights")) ? "" : "none";
       document.getElementById("sec-highlights").style.display = s === "all" ? "" : "none";
       document.getElementById("sec-markets").style.display = (s === "all" || s === "markets") ? "" : "none";
+      document.getElementById("sec-gossip-hub").style.display = (s === "all" || s === "gossip_hub" || s === "entertainment") ? "" : "none";
       document.getElementById("sec-quake-watch").style.display = (s === "all" || s === "quake_watch") ? "" : "none";
       document.getElementById("sec-wire").style.display = (s === "all" || s === "wire") ? "" : "none";
       renderEditorialSections();
@@ -1151,15 +1385,17 @@ _HTML_TEMPLATE = r"""<!DOCTYPE html>
     function renderFooter() {
       const d = state.data;
       document.getElementById("footer-info").textContent =
-        `Global Morning Briefing · 更新于 ${d.generated_at} · 覆盖 ${d.stats?.succeeded_sources || 0} 个全球信源 · Powered by GitHub Actions & Gemini`;
+        `Global Morning Briefing · 更新于 ${d.generated_at} · 覆盖 ${d.stats?.succeeded_sources || 0} 个全球与国内信源 · Powered by GitHub Actions & Gemini`;
     }
 
     function renderAllSections() {
       renderHero();
       renderNavStrip();
+      renderAiInsights();
       renderHighlights();
       renderMarkets();
       renderEditorialSections();
+      renderGossipHub();
       renderQuakesAndWatch();
       renderWire();
       renderVisibility();
@@ -1201,9 +1437,11 @@ _HTML_TEMPLATE = r"""<!DOCTYPE html>
 
     document.getElementById("global-search").addEventListener("input", (e) => {
       state.query = e.target.value.trim();
-      state.wireLimit = 30;
+      state.wireLimit = 36;
+      renderAiInsights();
       renderHighlights();
       renderEditorialSections();
+      renderGossipHub();
       renderQuakesAndWatch();
       renderWire();
     });

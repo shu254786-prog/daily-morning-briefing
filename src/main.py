@@ -55,6 +55,8 @@ def _print_fetch_summary(data) -> None:
     print(f"  5. 科技/AI 媒体        : {counts.get('tech_news', 0)} 条 | HN: {counts.get('hn_stories', 0)} | HF论文: {counts.get('hf_papers', 0)} | arXiv: {counts.get('arxiv_papers', 0)}")
     print(f"  6. 医学与生命科学      : {counts.get('medicine_news', 0)} 条")
     print(f"  7. 航天、能源与科学    : {counts.get('space_energy_news', 0)} 条")
+    print(f"  8. 体育全视野          : {counts.get('sports_news', 0)} 条")
+    print(f"  9. 娱乐大瓜/热搜/视频  : 娱乐 {counts.get('entertainment_news', 0)} 条 | 全网热搜 {counts.get('hot_trends', 0)} 条 | B站热门视频 {counts.get('bilibili_videos', 0)} 条")
     print("=" * 66 + "\n")
 
 

@@ -49,9 +49,10 @@ def _ensure_ascii_ca_bundle() -> None:
 _ensure_ascii_ca_bundle()
 import yfinance as yf  # noqa: E402
 
-from .config import (
+from .config import (  # noqa: E402
     ARXIV_API_URL,
     BJT,
+    HF_DAILY_PAPERS_URL,
     HN_ITEM_URL_TEMPLATE,
     HN_TOP_STORIES_URL,
     HTTP_USER_AGENT,
@@ -75,6 +76,7 @@ class NewsItem:
     published_bjt: str
     summary: str = ""
     timestamp_utc: float = 0.0
+    category: str = ""
     extra: Dict[str, Any] = field(default_factory=dict)
 
 
@@ -87,6 +89,8 @@ class EarthquakeItem:
     time_bjt: str
     link: str
     timestamp_utc: float
+    lat: Optional[float] = None
+    lon: Optional[float] = None
 
 
 @dataclass
@@ -104,14 +108,18 @@ class MarketQuote:
 @dataclass
 class BriefingData:
     generated_at_bjt: str
+    date_bjt: str
     lookback_hours: int
     world_news: List[NewsItem] = field(default_factory=list)
+    asia_china_news: List[NewsItem] = field(default_factory=list)
     earthquakes: List[EarthquakeItem] = field(default_factory=list)
     disaster_alerts: List[NewsItem] = field(default_factory=list)
     tech_news: List[NewsItem] = field(default_factory=list)
     hn_stories: List[NewsItem] = field(default_factory=list)
     arxiv_papers: List[NewsItem] = field(default_factory=list)
+    hf_papers: List[NewsItem] = field(default_factory=list)
     medicine_news: List[NewsItem] = field(default_factory=list)
+    space_energy_news: List[NewsItem] = field(default_factory=list)
     finance_news: List[NewsItem] = field(default_factory=list)
     market_quotes: List[MarketQuote] = field(default_factory=list)
     source_stats: Dict[str, Any] = field(default_factory=dict)
@@ -140,7 +148,6 @@ def _deduplicate_items(items: List[NewsItem], max_items: int) -> List[NewsItem]:
     seen_links = set()
     result: List[NewsItem] = []
 
-    # Sort newest first
     sorted_items = sorted(items, key=lambda x: x.timestamp_utc, reverse=True)
     for item in sorted_items:
         norm = _normalize_title(item.title)
@@ -182,9 +189,10 @@ def _http_get(url: str, timeout: int) -> requests.Response:
 def _fetch_single_rss(
     source_name: str,
     url: str,
+    category: str,
     cutoff_utc: datetime,
     timeout: int,
-    max_per_source: int = 8,
+    max_per_source: int = 10,
     allow_undated: bool = False,
 ) -> Tuple[str, List[NewsItem], Optional[str]]:
     try:
@@ -195,7 +203,7 @@ def _fetch_single_rss(
 
         items: List[NewsItem] = []
         for entry in feed.entries:
-            title = _clean_text(getattr(entry, "title", ""), max_len=180)
+            title = _clean_text(getattr(entry, "title", ""), max_len=200)
             if not title:
                 continue
 
@@ -213,7 +221,7 @@ def _fetch_single_rss(
 
             link = (getattr(entry, "link", "") or "").strip()
             raw_summary = getattr(entry, "summary", "") or getattr(entry, "description", "")
-            summary = _clean_text(raw_summary, max_len=220)
+            summary = _clean_text(raw_summary, max_len=240)
 
             items.append(
                 NewsItem(
@@ -223,6 +231,7 @@ def _fetch_single_rss(
                     published_bjt=pub_bjt,
                     summary=summary,
                     timestamp_utc=ts_utc,
+                    category=category,
                 )
             )
             if len(items) >= max_per_source:
@@ -260,6 +269,8 @@ def _fetch_usgs_earthquakes(
             if dt_utc < cutoff_utc:
                 continue
 
+            lon = round(float(coords[0]), 2) if len(coords) >= 1 and coords[0] is not None else None
+            lat = round(float(coords[1]), 2) if len(coords) >= 2 and coords[1] is not None else None
             depth_km = round(float(coords[2]), 1) if len(coords) >= 3 and coords[2] is not None else None
             quakes.append(
                 EarthquakeItem(
@@ -270,12 +281,13 @@ def _fetch_usgs_earthquakes(
                     time_bjt=dt_utc.astimezone(BJT).strftime("%m-%d %H:%M"),
                     link=str(props.get("url") or ""),
                     timestamp_utc=dt_utc.timestamp(),
+                    lat=lat,
+                    lon=lon,
                 )
             )
 
-        # Highest magnitude first, then most recent
         quakes.sort(key=lambda q: (q.magnitude, q.timestamp_utc), reverse=True)
-        return quakes[:15], None
+        return quakes[:20], None
     except Exception as exc:
         logger.warning("USGS earthquake fetch failed: %s", exc)
         return [], str(exc)
@@ -284,11 +296,11 @@ def _fetch_usgs_earthquakes(
 def _fetch_hacker_news(
     cutoff_utc: datetime,
     timeout: int,
-    max_items: int = 10,
+    max_items: int = 16,
 ) -> Tuple[List[NewsItem], Optional[str]]:
     try:
         ids_resp = _http_get(HN_TOP_STORIES_URL, timeout=timeout)
-        story_ids = ids_resp.json()[:30]
+        story_ids = ids_resp.json()[:45]
 
         def _get_item(sid: int) -> Optional[Dict[str, Any]]:
             try:
@@ -298,7 +310,7 @@ def _fetch_hacker_news(
                 return None
 
         raw_stories: List[Dict[str, Any]] = []
-        with ThreadPoolExecutor(max_workers=10) as pool:
+        with ThreadPoolExecutor(max_workers=12) as pool:
             for item in pool.map(_get_item, story_ids):
                 if item and item.get("type") == "story" and not item.get("dead") and not item.get("deleted"):
                     raw_stories.append(item)
@@ -325,13 +337,13 @@ def _fetch_hacker_news(
                     title=title,
                     link=url,
                     published_bjt=dt_utc.astimezone(BJT).strftime("%m-%d %H:%M"),
-                    summary=f"热度 {score} 分 / {comments} 条讨论",
+                    summary=f"热度 {score} 分 · {comments} 条讨论",
                     timestamp_utc=dt_utc.timestamp(),
+                    category="tech_ai",
                     extra={"score": score, "comments": comments},
                 )
             )
 
-        # Rank by HN score
         items.sort(key=lambda x: x.extra.get("score", 0), reverse=True)
         return items[:max_items], None
     except Exception as exc:
@@ -342,9 +354,8 @@ def _fetch_hacker_news(
 def _fetch_arxiv(
     now_utc: datetime,
     timeout: int,
-    max_items: int = 6,
+    max_items: int = 10,
 ) -> Tuple[List[NewsItem], Optional[str]]:
-    # arXiv doesn't release new batches on weekends; use 96h window so Mon/Sun still has fresh papers
     cutoff = now_utc - timedelta(hours=96)
     try:
         resp = _http_get(ARXIV_API_URL, timeout=timeout)
@@ -352,7 +363,7 @@ def _fetch_arxiv(
         items: List[NewsItem] = []
 
         for entry in feed.entries:
-            title = _clean_text(getattr(entry, "title", ""), max_len=180)
+            title = _clean_text(getattr(entry, "title", ""), max_len=200)
             if not title:
                 continue
             pub_dt = _parse_entry_time(entry)
@@ -366,12 +377,13 @@ def _fetch_arxiv(
 
             items.append(
                 NewsItem(
-                    source="arXiv (cs.AI/cs.CL)",
+                    source="arXiv (AI/NLP/机器人)",
                     title=title,
                     link=link,
                     published_bjt=pub_bjt,
                     summary=summary,
                     timestamp_utc=ts_utc,
+                    category="tech_ai",
                 )
             )
             if len(items) >= max_items:
@@ -380,6 +392,48 @@ def _fetch_arxiv(
         return items, None
     except Exception as exc:
         logger.warning("arXiv fetch failed: %s", exc)
+        return [], str(exc)
+
+
+def _fetch_hf_daily_papers(
+    timeout: int,
+    max_items: int = 8,
+) -> Tuple[List[NewsItem], Optional[str]]:
+    try:
+        resp = _http_get(HF_DAILY_PAPERS_URL, timeout=timeout)
+        rows = resp.json()
+        if not isinstance(rows, list):
+            return [], "Unexpected HF Daily Papers payload"
+
+        items: List[NewsItem] = []
+        for row in rows:
+            paper = row.get("paper") or {}
+            pid = paper.get("id") or ""
+            title = _clean_text(row.get("title") or paper.get("title") or "", max_len=200)
+            if not title:
+                continue
+            upvotes = int(paper.get("upvotes") or 0)
+            summary = _clean_text(row.get("summary") or paper.get("summary") or "", max_len=240)
+            pub_raw = row.get("publishedAt") or paper.get("publishedAt") or ""
+            pub_bjt = pub_raw[5:16].replace("T", " ") if len(pub_raw) >= 16 else "近期"
+            link = f"https://huggingface.co/papers/{pid}" if pid else "https://huggingface.co/papers"
+
+            items.append(
+                NewsItem(
+                    source=f"Hugging Face Papers (▲{upvotes})",
+                    title=title,
+                    link=link,
+                    published_bjt=pub_bjt,
+                    summary=summary,
+                    timestamp_utc=0.0,
+                    category="tech_ai",
+                    extra={"upvotes": upvotes},
+                )
+            )
+        items.sort(key=lambda x: x.extra.get("upvotes", 0), reverse=True)
+        return items[:max_items], None
+    except Exception as exc:
+        logger.warning("Hugging Face Daily Papers fetch failed: %s", exc)
         return [], str(exc)
 
 
@@ -421,13 +475,14 @@ def _fetch_single_ticker_yahoo_api(
         change_pct = (change / prev_price * 100.0) if prev_price else 0.0
         trade_date = datetime.fromtimestamp(latest_ts, tz=timezone.utc).strftime("%Y-%m-%d")
 
+        decimals = 4 if symbol in {"CNY=X"} else 2
         return (
             MarketQuote(
                 symbol=symbol,
                 name=spec["name"],
                 group=spec["group"],
-                price=round(latest_price, 4 if symbol == "CNY=X" else 2),
-                change=round(change, 4 if symbol == "CNY=X" else 2),
+                price=round(latest_price, decimals),
+                change=round(change, decimals),
                 change_pct=round(change_pct, 2),
                 trade_date=trade_date,
                 unit=spec.get("unit", ""),
@@ -456,13 +511,14 @@ def _fetch_single_ticker(spec: Dict[str, str]) -> Tuple[Optional[MarketQuote], O
         change_pct = (change / prev_price * 100.0) if prev_price else 0.0
         trade_date = str(closes.index[-1])[:10]
 
+        decimals = 4 if symbol in {"CNY=X"} else 2
         return (
             MarketQuote(
                 symbol=symbol,
                 name=spec["name"],
                 group=spec["group"],
-                price=round(latest_price, 4 if symbol == "CNY=X" else 2),
-                change=round(change, 4 if symbol == "CNY=X" else 2),
+                price=round(latest_price, decimals),
+                change=round(change, decimals),
                 change_pct=round(change_pct, 2),
                 trade_date=trade_date,
                 unit=spec.get("unit", ""),
@@ -479,13 +535,14 @@ def _fetch_single_ticker(spec: Dict[str, str]) -> Tuple[Optional[MarketQuote], O
 
 
 def fetch_all_data(settings: Settings) -> BriefingData:
-    """Concurrently fetch all 5 intelligence domains and return structured BriefingData."""
+    """Concurrently fetch all 7 global intelligence domains + 20 market indicators."""
     now_utc = datetime.now(timezone.utc)
     now_bjt = now_utc.astimezone(BJT)
     cutoff_utc = now_utc - timedelta(hours=settings.lookback_hours)
 
     data = BriefingData(
         generated_at_bjt=now_bjt.strftime("%Y-%m-%d %H:%M (北京时间)"),
+        date_bjt=now_bjt.strftime("%Y-%m-%d"),
         lookback_hours=settings.lookback_hours,
     )
 
@@ -498,10 +555,10 @@ def fetch_all_data(settings: Settings) -> BriefingData:
 
         # 1. Submit all RSS feeds
         for category, sources in RSS_SOURCES.items():
-            # Medical journals (Nature/NEJM/Lancet) update weekly; allow 72h window for medicine
+            # Scientific/medical & space feeds publish on slower cadences; allow 72h
             cat_cutoff = (
                 now_utc - timedelta(hours=max(settings.lookback_hours, 72))
-                if category == "medicine"
+                if category in {"medicine", "space_energy", "disasters_rss"}
                 else cutoff_utc
             )
             for src in sources:
@@ -509,9 +566,10 @@ def fetch_all_data(settings: Settings) -> BriefingData:
                     _fetch_single_rss,
                     src["name"],
                     src["url"],
+                    category,
                     cat_cutoff,
                     settings.request_timeout,
-                    8,
+                    10,
                     category == "disasters_rss",
                 )
                 futures[fut] = ("rss", category)
@@ -526,14 +584,18 @@ def fetch_all_data(settings: Settings) -> BriefingData:
         futures[fut_usgs] = ("usgs", "disasters")
 
         # 3. Submit Hacker News
-        fut_hn = pool.submit(_fetch_hacker_news, cutoff_utc, settings.request_timeout, 10)
+        fut_hn = pool.submit(_fetch_hacker_news, cutoff_utc, settings.request_timeout, 16)
         futures[fut_hn] = ("hn", "tech_ai")
 
         # 4. Submit arXiv
-        fut_arxiv = pool.submit(_fetch_arxiv, now_utc, settings.request_timeout, 6)
+        fut_arxiv = pool.submit(_fetch_arxiv, now_utc, settings.request_timeout, 10)
         futures[fut_arxiv] = ("arxiv", "tech_ai")
 
-        # 5. Submit yfinance tickers
+        # 5. Submit Hugging Face Daily Papers
+        fut_hf = pool.submit(_fetch_hf_daily_papers, settings.request_timeout, 8)
+        futures[fut_hf] = ("hf", "tech_ai")
+
+        # 6. Submit yfinance 20 global market tickers
         quote_map: Dict[str, MarketQuote] = {}
         for spec in MARKET_TICKERS:
             fut_mkt = pool.submit(_fetch_single_ticker, spec)
@@ -571,13 +633,20 @@ def fetch_all_data(settings: Settings) -> BriefingData:
                     else:
                         succeeded_count += 1
                         data.arxiv_papers = papers
+                elif kind == "hf":
+                    hf_items, err = fut.result()
+                    if err:
+                        failed_sources.append("API:HuggingFace")
+                    else:
+                        succeeded_count += 1
+                        data.hf_papers = hf_items
                 elif kind == "market":
-                    quote, err = fut.result()
-                    if err or quote is None:
+                    quote_obj, err = fut.result()
+                    if err or quote_obj is None:
                         failed_sources.append(f"Market:{tag}")
                     else:
                         succeeded_count += 1
-                        quote_map[tag] = quote
+                        quote_map[tag] = quote_obj
             except Exception as exc:
                 logger.warning("Unexpected error collecting %s/%s: %s", kind, tag, exc)
                 failed_sources.append(f"{kind}:{tag}")
@@ -585,26 +654,45 @@ def fetch_all_data(settings: Settings) -> BriefingData:
     # Preserve configured market ticker order
     data.market_quotes = [quote_map[s["symbol"]] for s in MARKET_TICKERS if s["symbol"] in quote_map]
 
-    # Deduplicate and cap per category to keep prompt focused and token-efficient
-    data.world_news = _deduplicate_items(rss_results["world"], max_items=22)
-    data.disaster_alerts = _deduplicate_items(rss_results["disasters_rss"], max_items=6)
-    data.tech_news = _deduplicate_items(rss_results["tech_ai"], max_items=14)
-    data.medicine_news = _deduplicate_items(rss_results["medicine"], max_items=12)
-    data.finance_news = _deduplicate_items(rss_results["finance"], max_items=18)
+    # Deduplicate with generous caps for a rich, broad web newspaper
+    data.world_news = _deduplicate_items(rss_results["world"], max_items=40)
+    data.asia_china_news = _deduplicate_items(rss_results["asia_china"], max_items=28)
+    data.disaster_alerts = _deduplicate_items(rss_results["disasters_rss"], max_items=10)
+    data.finance_news = _deduplicate_items(rss_results["finance"], max_items=35)
+    data.tech_news = _deduplicate_items(rss_results["tech_ai"], max_items=35)
+    data.medicine_news = _deduplicate_items(rss_results["medicine"], max_items=24)
+    data.space_energy_news = _deduplicate_items(rss_results["space_energy"], max_items=18)
+
+    total_news = (
+        len(data.world_news)
+        + len(data.asia_china_news)
+        + len(data.disaster_alerts)
+        + len(data.finance_news)
+        + len(data.tech_news)
+        + len(data.hn_stories)
+        + len(data.arxiv_papers)
+        + len(data.hf_papers)
+        + len(data.medicine_news)
+        + len(data.space_energy_news)
+    )
 
     data.source_stats = {
         "succeeded_sources": succeeded_count,
         "failed_sources": failed_sources,
+        "total_items": total_news,
         "counts": {
             "world_news": len(data.world_news),
+            "asia_china_news": len(data.asia_china_news),
             "earthquakes": len(data.earthquakes),
             "disaster_alerts": len(data.disaster_alerts),
+            "finance_news": len(data.finance_news),
+            "market_quotes": len(data.market_quotes),
             "tech_news": len(data.tech_news),
             "hn_stories": len(data.hn_stories),
             "arxiv_papers": len(data.arxiv_papers),
+            "hf_papers": len(data.hf_papers),
             "medicine_news": len(data.medicine_news),
-            "finance_news": len(data.finance_news),
-            "market_quotes": len(data.market_quotes),
+            "space_energy_news": len(data.space_energy_news),
         },
     }
     return data

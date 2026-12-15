@@ -1,4 +1,4 @@
-"""Main CLI entrypoint for the Automated Global Morning Briefing system."""
+"""Main CLI entrypoint for the Automated Global Morning Briefing system (Web UI + WeChat)."""
 
 from __future__ import annotations
 
@@ -13,6 +13,7 @@ from .analyzer import generate_briefing
 from .config import BJT, load_settings
 from .fetchers import fetch_all_data
 from .notifier import send_notifications
+from .site_builder import build_site
 
 
 def _ensure_utf8_stdio() -> None:
@@ -32,7 +33,6 @@ def _configure_logging(verbose: bool) -> None:
         format="%(asctime)s [%(levelname)s] %(name)s: %(message)s",
         datefmt="%H:%M:%S",
     )
-    # Silence noisy third-party loggers unless verbose
     if not verbose:
         for noisy in ("urllib3", "yfinance", "peewee", "httpx"):
             logging.getLogger(noisy).setLevel(logging.WARNING)
@@ -41,84 +41,37 @@ def _configure_logging(verbose: bool) -> None:
 def _print_fetch_summary(data) -> None:
     stats = data.source_stats
     counts = stats.get("counts", {})
-    print("\n" + "=" * 60)
-    print(f"📡 数据抓取完成 | {data.generated_at_bjt}")
-    print("=" * 60)
-    print(f"成功信源数: {stats.get('succeeded_sources', 0)}")
+    print("\n" + "=" * 66)
+    print(f"📡 全球多源情报抓取完成 | {data.generated_at_bjt}")
+    print("=" * 66)
+    print(f"成功信源数: {stats.get('succeeded_sources', 0)} | 原始情报总量: {stats.get('total_items', 0)} 条")
     failed = stats.get("failed_sources", [])
-    print(f"失败信源数: {len(failed)}" + (f" ({', '.join(failed)})" if failed else ""))
-    print("-" * 60)
-    print(f"  1. 国际政治/突发新闻 : {counts.get('world_news', 0)} 条")
-    print(f"  2. USGS 地震 (M4.5+) : {counts.get('earthquakes', 0)} 条")
-    print(f"     GDACS 灾害预警    : {counts.get('disaster_alerts', 0)} 条")
-    print(f"  3. 科技与 AI 媒体    : {counts.get('tech_news', 0)} 条")
-    print(f"     Hacker News 热议  : {counts.get('hn_stories', 0)} 条")
-    print(f"     arXiv 最新论文    : {counts.get('arxiv_papers', 0)} 条")
-    print(f"  4. 医学与生命科学    : {counts.get('medicine_news', 0)} 条")
-    print(f"  5. 全球市场行情指标  : {counts.get('market_quotes', 0)} 项")
-    print(f"     财经快讯          : {counts.get('finance_news', 0)} 条")
-    print("-" * 60)
-
-    if data.market_quotes:
-        print("\n📈 行情预览：")
-        for q in data.market_quotes:
-            sign = "+" if q.change >= 0 else ""
-            unit = f" {q.unit}" if q.unit else ""
-            print(f"  - {q.name:10s}: {q.price}{unit} ({sign}{q.change_pct}%) [{q.trade_date}]")
-
-    if data.earthquakes:
-        print("\n🌋 地震预览 (Top 3)：")
-        for q in data.earthquakes[:3]:
-            print(f"  - M{q.magnitude} {q.place} ({q.time_bjt})")
-
-    if data.world_news:
-        print("\n🔴 国际头条预览 (Top 3)：")
-        for item in data.world_news[:3]:
-            print(f"  - [{item.source}] {item.title}")
-    print("=" * 60 + "\n")
+    print(f"失败信源数: {len(failed)}" + (f" ({', '.join(failed[:8])}{'…' if len(failed) > 8 else ''})" if failed else ""))
+    print("-" * 66)
+    print(f"  1. 国际政治/突发新闻   : {counts.get('world_news', 0)} 条")
+    print(f"  2. 中国与亚太焦点      : {counts.get('asia_china_news', 0)} 条")
+    print(f"  3. USGS 地震 (M4.5+)   : {counts.get('earthquakes', 0)} 条 | 灾害速报: {counts.get('disaster_alerts', 0)} 条")
+    print(f"  4. 全球市场行情指标    : {counts.get('market_quotes', 0)} 项 | 财经快讯: {counts.get('finance_news', 0)} 条")
+    print(f"  5. 科技/AI 媒体        : {counts.get('tech_news', 0)} 条 | HN: {counts.get('hn_stories', 0)} | HF论文: {counts.get('hf_papers', 0)} | arXiv: {counts.get('arxiv_papers', 0)}")
+    print(f"  6. 医学与生命科学      : {counts.get('medicine_news', 0)} 条")
+    print(f"  7. 航天、能源与科学    : {counts.get('space_energy_news', 0)} 条")
+    print("=" * 66 + "\n")
 
 
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(
-        description="自动化全球每日早报系统（多源并发抓取 + AI 深度总结 + 微信合规推送）"
+        description="自动化全球每日早报系统（多源并发抓取 + AI 深度网页早报 + 企业微信导读推送）"
     )
-    parser.add_argument(
-        "--fetch-only",
-        action="store_true",
-        help="仅抓取并展示数据统计，不调用大模型、不推送微信",
-    )
-    parser.add_argument(
-        "--dry-run",
-        action="store_true",
-        help="执行抓取与早报生成并打印结果，但不推送微信",
-    )
-    parser.add_argument(
-        "--fallback-raw",
-        action="store_true",
-        help="跳过大模型调用，直接使用本地规则直出早报（适合无 API Key 时快速预览）",
-    )
-    parser.add_argument(
-        "--test-notify",
-        action="store_true",
-        help="仅发送一条微信测试消息，验证推送通道配置是否打通",
-    )
-    parser.add_argument(
-        "--save-raw",
-        type=str,
-        default="",
-        help="将抓取到的原始结构化数据保存为 JSON 文件路径",
-    )
-    parser.add_argument(
-        "--save-output",
-        type=str,
-        default="",
-        help="将生成的最终早报保存为 Markdown 文件路径",
-    )
-    parser.add_argument(
-        "--verbose",
-        action="store_true",
-        help="输出详细调试日志",
-    )
+    parser.add_argument("--fetch-only", action="store_true", help="仅抓取并展示数据统计，不调用大模型、不生成网页、不推送")
+    parser.add_argument("--dry-run", action="store_true", help="抓取 + 生成 AI 网页与微信导读，但不发送微信推送")
+    parser.add_argument("--fallback-raw", action="store_true", help="跳过大模型调用，直接用本地规则生成早报网页与摘要")
+    parser.add_argument("--test-notify", action="store_true", help="仅发送一条微信测试消息，验证推送通道")
+    parser.add_argument("--notify-file", type=str, default="", help="直接读取已生成的 Markdown 文件并发送微信推送")
+    parser.add_argument("--site-dir", type=str, default="", help="自定义静态网页输出目录（默认读 SITE_OUTPUT_DIR，通常为 docs）")
+    parser.add_argument("--no-site", action="store_true", help="不生成静态网页文件")
+    parser.add_argument("--save-raw", type=str, default="", help="将原始抓取数据保存为 JSON 文件路径")
+    parser.add_argument("--save-output", type=str, default="", help="将企业微信推送用的 Markdown 导读保存为文件路径")
+    parser.add_argument("--verbose", action="store_true", help="输出详细调试日志")
     return parser.parse_args()
 
 
@@ -136,15 +89,25 @@ def main() -> int:
     if args.test_notify:
         test_md = (
             f"🌍 全球每日早报｜测试消息（{datetime.now(BJT).strftime('%Y-%m-%d %H:%M')} 北京时间）\n\n"
-            "✅ 恭喜！你的微信推送通道已配置成功。\n"
-            "每天北京时间 07:00 左右，系统将自动把全球早报发送到这里。"
+            "✅ 恭喜！你的企业微信推送通道已配置成功。\n"
+            "每天北京时间 07:00 左右，系统将自动把全球早报导读与精美网页链接发送到此处。"
         )
         channels = send_notifications(title + "（测试）", test_md, settings)
         logger.info("测试消息发送成功！已送达通道：%s", ", ".join(channels))
         return 0
 
-    # Step 1: Fetch all 5 intelligence categories concurrently
-    logger.info("开始并发抓取过去 %d 小时全球情报数据...", settings.lookback_hours)
+    # Push a pre-generated markdown digest file (used by CI after deploying GitHub Pages)
+    if args.notify_file:
+        md_path = Path(args.notify_file)
+        if not md_path.exists():
+            raise FileNotFoundError(f"找不到待推送文件: {md_path}")
+        content_md = md_path.read_text(encoding="utf-8")
+        channels = send_notifications(title, content_md, settings)
+        logger.info("全球早报推送完成！送达通道：%s", ", ".join(channels))
+        return 0
+
+    # Step 1: Concurrently fetch all 7 domains + 20 market tickers
+    logger.info("开始并发抓取过去 %d 小时全球多源情报数据...", settings.lookback_hours)
     data = fetch_all_data(settings)
     _print_fetch_summary(data)
 
@@ -157,31 +120,45 @@ def main() -> int:
         logger.info("已保存原始抓取数据至：%s", raw_path)
 
     if args.fetch_only:
-        logger.info("--fetch-only 模式完成，跳过大模型分析与微信推送。")
+        logger.info("--fetch-only 模式完成，跳过大模型分析与网页生成。")
         return 0
 
-    # Step 2: Generate structured briefing via LLM (or local fallback)
-    briefing_md, provider_used = generate_briefing(
+    # Step 2: Generate structured deep JSON briefing + concise WeChat digest
+    structured, wechat_md, provider_used = generate_briefing(
         data, settings, force_fallback=args.fallback_raw
     )
-    logger.info("早报生成完成（引擎：%s，字符数：%d）", provider_used, len(briefing_md))
+    total_articles = sum(len(s.get("items") or []) for s in (structured.get("sections") or []))
+    logger.info(
+        "AI 早报生成完成（引擎：%s，深度报道：%d 篇，微信导读字符数：%d）",
+        provider_used,
+        total_articles,
+        len(wechat_md),
+    )
 
-    print("\n" + "=" * 60)
-    print(briefing_md)
-    print("=" * 60 + "\n")
+    # Step 3: Build interactive editorial static website (`docs/index.html` + daily archive JSON)
+    if not args.no_site:
+        site_dir = Path(args.site_dir or settings.site_output_dir)
+        index_html = build_site(data, structured, provider_used, site_dir)
+        logger.info("精美交互式网页已生成：%s", index_html.resolve())
+
+    print("\n" + "=" * 66)
+    print("📱 企业微信导读内容预览：")
+    print("=" * 66)
+    print(wechat_md)
+    print("=" * 66 + "\n")
 
     if args.save_output:
         out_path = Path(args.save_output)
         out_path.parent.mkdir(parents=True, exist_ok=True)
-        out_path.write_text(briefing_md, encoding="utf-8")
-        logger.info("已保存早报文件至：%s", out_path)
+        out_path.write_text(wechat_md, encoding="utf-8")
+        logger.info("已保存微信导读文件至：%s", out_path)
 
     if args.dry_run:
         logger.info("--dry-run 模式完成，跳过微信推送。")
         return 0
 
-    # Step 3: Push to configured WeChat channel(s)
-    channels = send_notifications(title, briefing_md, settings)
+    # Step 4: Push concise digest + web URL to configured WeChat channel(s)
+    channels = send_notifications(title, wechat_md, settings)
     logger.info("全球早报推送完成！送达通道：%s", ", ".join(channels))
     return 0
 

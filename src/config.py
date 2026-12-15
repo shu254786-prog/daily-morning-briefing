@@ -1,4 +1,4 @@
-"""Configuration, data sources, market tickers, and runtime settings."""
+"""Configuration, expanded multi-region data sources, market tickers, and runtime settings."""
 
 from __future__ import annotations
 
@@ -24,39 +24,47 @@ HTTP_USER_AGENT = (
 )
 
 # =============================================================================
-# 1. RSS & API Data Sources (5 Categories)
+# 1. Expanded Global RSS & API Data Sources (7 Rich Intelligence Domains)
 # =============================================================================
 
 RSS_SOURCES: Dict[str, List[Dict[str, str]]] = {
+    # 1. 国际政治 / 战争 / 全球重大突发（欧美 + 中东 + 国际组织 + 中文视角）
     "world": [
         {"name": "BBC World", "url": "https://feeds.bbci.co.uk/news/world/rss.xml"},
         {"name": "Al Jazeera", "url": "https://www.aljazeera.com/xml/rss/all.xml"},
-        {"name": "France 24 World", "url": "https://www.france24.com/en/rss"},
+        {"name": "France 24", "url": "https://www.france24.com/en/rss"},
+        {"name": "DW 德国之声", "url": "https://rss.dw.com/rdf/rss-en-world"},
         {"name": "NPR World", "url": "https://feeds.npr.org/1004/rss.xml"},
         {"name": "UN News", "url": "https://news.un.org/feed/subscribe/en/news/all/rss.xml"},
         {"name": "NYT World", "url": "https://rss.nytimes.com/services/xml/rss/nyt/World.xml"},
+        {"name": "Foreign Policy", "url": "https://foreignpolicy.com/feed/"},
         {
             "name": "Google News 国际(中文)",
             "url": "https://news.google.com/rss/headlines/section/topic/WORLD?hl=zh-CN&gl=CN&ceid=CN:zh-Hans",
         },
+        {
+            "name": "Google News World(EN)",
+            "url": "https://news.google.com/rss/headlines/section/topic/WORLD?hl=en-US&gl=US&ceid=US:en",
+        },
     ],
+    # 2. 中国与亚太焦点（东亚 / 东南亚 / 印度 / 澳洲 / 港澳台）
+    "asia_china": [
+        {"name": "BBC Asia", "url": "https://feeds.bbci.co.uk/news/world/asia/rss.xml"},
+        {"name": "SCMP 南华早报", "url": "https://www.scmp.com/rss/91/feed"},
+        {"name": "SCMP China", "url": "https://www.scmp.com/rss/4/feed"},
+        {"name": "CNA 亚洲新闻台", "url": "https://www.channelnewsasia.com/api/v1/rss-outbound-feed?_format=xml&category=6511"},
+        {"name": "The Diplomat", "url": "https://thediplomat.com/feed/"},
+        {"name": "Japan Times", "url": "https://www.japantimes.co.jp/feed/"},
+        {
+            "name": "Google News 中国(中文)",
+            "url": "https://news.google.com/rss/headlines/section/topic/NATION?hl=zh-CN&gl=CN&ceid=CN:zh-Hans",
+        },
+    ],
+    # 3. 地震与自然灾害（配合 USGS GeoJSON 实时地震接口）
     "disasters_rss": [
         {"name": "ReliefWeb 全球灾害速报", "url": "https://reliefweb.int/disasters/rss.xml"},
     ],
-    "tech_ai": [
-        {"name": "TechCrunch AI", "url": "https://techcrunch.com/category/artificial-intelligence/feed/"},
-        {"name": "The Verge", "url": "https://www.theverge.com/rss/index.xml"},
-        {"name": "MIT Tech Review", "url": "https://www.technologyreview.com/feed/"},
-        {"name": "Ars Technica", "url": "https://feeds.arstechnica.com/arstechnica/index"},
-    ],
-    "medicine": [
-        {"name": "Nature", "url": "https://www.nature.com/nature.rss"},
-        {"name": "ScienceDaily Health", "url": "https://www.sciencedaily.com/rss/health_medicine.xml"},
-        {"name": "WHO News", "url": "https://www.who.int/rss-feeds/news-english.xml"},
-        {"name": "STAT News", "url": "https://www.statnews.com/feed/"},
-        {"name": "The Lancet", "url": "https://www.thelancet.com/rssfeed/lancet_current.xml"},
-        {"name": "NEJM", "url": "https://www.nejm.org/action/showFeed?jc=nejm&type=etoc&feed=rss"},
-    ],
+    # 4. 金融、宏观经济与商业（配合 yfinance 20 项行情）
     "finance": [
         {
             "name": "CNBC Markets",
@@ -66,12 +74,55 @@ RSS_SOURCES: Dict[str, List[Dict[str, str]]] = {
             "name": "CNBC Top News",
             "url": "https://search.cnbc.com/rs/search/combinedcms/view.xml?partnerId=wrss01&id=100003114",
         },
-        {"name": "MarketWatch", "url": "https://feeds.content.dowjones.io/public/rss/mw_topstories"},
         {
-            "name": "Google News Business",
+            "name": "CNBC Economy",
+            "url": "https://search.cnbc.com/rs/search/combinedcms/view.xml?partnerId=wrss01&id=20910258",
+        },
+        {"name": "MarketWatch", "url": "https://feeds.content.dowjones.io/public/rss/mw_topstories"},
+        {"name": "BBC Business", "url": "https://feeds.bbci.co.uk/news/business/rss.xml"},
+        {"name": "WSJ Markets", "url": "https://feeds.a.dj.com/rss/RSSMarketsMain.xml"},
+        {"name": "FT World", "url": "https://www.ft.com/rss/home"},
+        {
+            "name": "Google News 财经(中文)",
+            "url": "https://news.google.com/rss/headlines/section/topic/BUSINESS?hl=zh-CN&gl=CN&ceid=CN:zh-Hans",
+        },
+        {
+            "name": "Google News Business(EN)",
             "url": "https://news.google.com/rss/headlines/section/topic/BUSINESS?hl=en-US&gl=US&ceid=US:en",
         },
-        {"name": "BBC Business", "url": "https://feeds.bbci.co.uk/news/business/rss.xml"},
+    ],
+    # 5. 科技、AI 与硬核工程（配合 Hacker News + arXiv + Hugging Face Daily Papers）
+    "tech_ai": [
+        {"name": "TechCrunch AI", "url": "https://techcrunch.com/category/artificial-intelligence/feed/"},
+        {"name": "TechCrunch", "url": "https://techcrunch.com/feed/"},
+        {"name": "The Verge", "url": "https://www.theverge.com/rss/index.xml"},
+        {"name": "MIT Tech Review", "url": "https://www.technologyreview.com/feed/"},
+        {"name": "Ars Technica", "url": "https://feeds.arstechnica.com/arstechnica/index"},
+        {"name": "Wired", "url": "https://www.wired.com/feed/rss"},
+        {"name": "IEEE Spectrum", "url": "https://spectrum.ieee.org/feeds/feed.rss"},
+        {"name": "IT之家", "url": "https://www.ithome.com/rss/"},
+        {
+            "name": "Google News 科技(中文)",
+            "url": "https://news.google.com/rss/headlines/section/topic/TECHNOLOGY?hl=zh-CN&gl=CN&ceid=CN:zh-Hans",
+        },
+    ],
+    # 6. 医学、生命科学与硬核科学
+    "medicine": [
+        {"name": "Nature", "url": "https://www.nature.com/nature.rss"},
+        {"name": "Science Magazine", "url": "https://www.science.org/rss/news_current.xml"},
+        {"name": "ScienceDaily Health", "url": "https://www.sciencedaily.com/rss/health_medicine.xml"},
+        {"name": "WHO News", "url": "https://www.who.int/rss-feeds/news-english.xml"},
+        {"name": "STAT News", "url": "https://www.statnews.com/feed/"},
+        {"name": "The Lancet", "url": "https://www.thelancet.com/rssfeed/lancet_current.xml"},
+        {"name": "NEJM", "url": "https://www.nejm.org/action/showFeed?jc=nejm&type=etoc&feed=rss"},
+        {"name": "Medical Xpress", "url": "https://medicalxpress.com/rss-feed/"},
+    ],
+    # 7. 航天、能源与前沿探索
+    "space_energy": [
+        {"name": "NASA Breaking News", "url": "https://www.nasa.gov/rss/dyn/breaking_news.rss"},
+        {"name": "SpaceNews", "url": "https://spacenews.com/feed/"},
+        {"name": "Phys.org Science", "url": "https://phys.org/rss-feed/"},
+        {"name": "CleanTechnica", "url": "https://cleantechnica.com/feed/"},
     ],
 }
 
@@ -84,28 +135,46 @@ USGS_EARTHQUAKE_URL = (
 HN_TOP_STORIES_URL = "https://hacker-news.firebaseio.com/v0/topstories.json"
 HN_ITEM_URL_TEMPLATE = "https://hacker-news.firebaseio.com/v0/item/{item_id}.json"
 
-# arXiv AI / NLP Latest Papers API
+# arXiv AI / NLP / Robotics Latest Papers API
 ARXIV_API_URL = (
     "https://export.arxiv.org/api/query?"
-    "search_query=cat:cs.AI+OR+cat:cs.CL&sortBy=submittedDate&sortOrder=descending&max_results=12"
+    "search_query=cat:cs.AI+OR+cat:cs.CL+OR+cat:cs.RO&sortBy=submittedDate&sortOrder=descending&max_results=16"
 )
 
+# Hugging Face Daily Papers Official API (free, curated top AI papers)
+HF_DAILY_PAPERS_URL = "https://huggingface.co/api/daily_papers"
+
 # =============================================================================
-# 2. Global Financial Market Tickers (yfinance)
+# 2. Expanded Global Financial Market Tickers (20 Core Indicators via yfinance)
 # =============================================================================
 
 MARKET_TICKERS: List[Dict[str, str]] = [
+    # 美股
     {"symbol": "^GSPC", "name": "标普 500", "group": "美股", "unit": ""},
     {"symbol": "^IXIC", "name": "纳斯达克综合", "group": "美股", "unit": ""},
     {"symbol": "^DJI", "name": "道琼斯工业", "group": "美股", "unit": ""},
+    {"symbol": "^VIX", "name": "恐慌指数 VIX", "group": "美股", "unit": ""},
+    # 亚太
     {"symbol": "^HSI", "name": "恒生指数", "group": "亚太", "unit": ""},
     {"symbol": "000001.SS", "name": "上证指数", "group": "亚太", "unit": ""},
     {"symbol": "399001.SZ", "name": "深证成指", "group": "亚太", "unit": ""},
+    {"symbol": "^N225", "name": "日经 225", "group": "亚太", "unit": ""},
+    # 欧洲
+    {"symbol": "^FTSE", "name": "英国富时 100", "group": "欧洲", "unit": ""},
+    {"symbol": "^GDAXI", "name": "德国 DAX", "group": "欧洲", "unit": ""},
+    # 大宗商品
     {"symbol": "GC=F", "name": "COMEX 黄金", "group": "大宗商品", "unit": "USD/oz"},
+    {"symbol": "SI=F", "name": "COMEX 白银", "group": "大宗商品", "unit": "USD/oz"},
     {"symbol": "CL=F", "name": "WTI 原油", "group": "大宗商品", "unit": "USD/bbl"},
-    {"symbol": "CNY=X", "name": "美元/人民币", "group": "外汇", "unit": ""},
+    {"symbol": "BZ=F", "name": "布伦特原油", "group": "大宗商品", "unit": "USD/bbl"},
+    # 外汇与债市
+    {"symbol": "DX-Y.NYB", "name": "美元指数 DXY", "group": "外汇债市", "unit": ""},
+    {"symbol": "CNY=X", "name": "美元/人民币", "group": "外汇债市", "unit": ""},
+    {"symbol": "JPY=X", "name": "美元/日元", "group": "外汇债市", "unit": ""},
+    {"symbol": "^TNX", "name": "10年期美债收益率", "group": "外汇债市", "unit": "%"},
+    # 加密资产
     {"symbol": "BTC-USD", "name": "比特币 (BTC)", "group": "加密", "unit": "USD"},
-    {"symbol": "^TNX", "name": "10年期美债收益率", "group": "债市", "unit": "%"},
+    {"symbol": "ETH-USD", "name": "以太坊 (ETH)", "group": "加密", "unit": "USD"},
 ]
 
 
@@ -146,12 +215,12 @@ class Settings:
     # LLM configuration
     llm_provider: str = field(default_factory=lambda: os.getenv("LLM_PROVIDER", "auto").strip().lower())
     gemini_api_key: str = field(default_factory=lambda: os.getenv("GEMINI_API_KEY", "").strip())
-    gemini_model: str = field(default_factory=lambda: os.getenv("GEMINI_MODEL", "gemini-4-hydrogen").strip())
+    gemini_model: str = field(default_factory=lambda: os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite").strip())
     gemini_fallback_models: List[str] = field(
         default_factory=lambda: [
             m.strip()
             for m in os.getenv(
-                "GEMINI_FALLBACK_MODELS", "gemini-3.5-flash-lite,gemini-3.1-flash-lite"
+                "GEMINI_FALLBACK_MODELS", "gemini-4-hydrogen,gemini-3.1-flash-lite"
             ).split(",")
             if m.strip()
         ]
@@ -168,6 +237,10 @@ class Settings:
     )
 
     llm_fallback_raw: bool = field(default_factory=lambda: _env_bool("LLM_FALLBACK_RAW", True))
+
+    # Web UI / GitHub Pages settings
+    site_base_url: str = field(default_factory=lambda: os.getenv("SITE_BASE_URL", "").strip().rstrip("/"))
+    site_output_dir: str = field(default_factory=lambda: os.getenv("SITE_OUTPUT_DIR", "docs").strip() or "docs")
 
     # Notification configuration
     notify_channels: List[str] = field(
@@ -200,7 +273,7 @@ class Settings:
     lookback_hours: int = field(default_factory=lambda: _env_int("LOOKBACK_HOURS", 24))
     min_earthquake_mag: float = field(default_factory=lambda: _env_float("MIN_EARTHQUAKE_MAG", 4.5))
     request_timeout: int = field(default_factory=lambda: _env_int("REQUEST_TIMEOUT", 15))
-    max_workers: int = field(default_factory=lambda: _env_int("FETCH_MAX_WORKERS", 12))
+    max_workers: int = field(default_factory=lambda: _env_int("FETCH_MAX_WORKERS", 10))
 
 
 def load_settings() -> Settings:

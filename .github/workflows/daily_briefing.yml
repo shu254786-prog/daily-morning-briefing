@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
     inputs:
       dry_run:
-        description: '仅生成并预览早报（不发送微信）'
+        description: '仅抓取并生成早报网页（不发送微信）'
         required: false
         default: false
         type: boolean
@@ -18,14 +18,12 @@ on:
         type: boolean
 
 permissions:
-  contents: read
-  # 开启后可零注册免费使用 GitHub Models 推理接口（使用默认 GITHUB_TOKEN）
-  models: read
+  contents: write
 
 jobs:
   briefing:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 12
 
     steps:
       - name: Checkout repository
@@ -42,18 +40,21 @@ jobs:
           python -m pip install --upgrade pip
           pip install -r requirements.txt
 
-      - name: Run Global Morning Briefing
+      - name: Generate Briefing & Interactive Web UI
         env:
-          # ---- 大模型配置（不填外部 Key 时，自动使用免费 GitHub Models）----
+          # ---- 大模型配置 ----
           LLM_PROVIDER: ${{ secrets.LLM_PROVIDER || 'auto' }}
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          GITHUB_MODEL: ${{ secrets.GITHUB_MODEL || 'openai/gpt-4.1-mini' }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-          GEMINI_MODEL: ${{ secrets.GEMINI_MODEL || 'gemini-4-hydrogen' }}
+          GEMINI_MODEL: ${{ secrets.GEMINI_MODEL || 'gemini-3.5-flash-lite' }}
+          GEMINI_FALLBACK_MODELS: ${{ secrets.GEMINI_FALLBACK_MODELS || 'gemini-4-hydrogen,gemini-3.1-flash-lite' }}
           OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
           OPENAI_BASE_URL: ${{ secrets.OPENAI_BASE_URL }}
           OPENAI_MODEL: ${{ secrets.OPENAI_MODEL }}
           LLM_FALLBACK_RAW: ${{ secrets.LLM_FALLBACK_RAW || 'true' }}
+
+          # ---- 精美早报网页地址（开启 GitHub Pages 后自动生效）----
+          SITE_BASE_URL: ${{ secrets.SITE_BASE_URL || format('https://{0}.github.io/{1}', github.repository_owner, github.event.repository.name) }}
+          SITE_OUTPUT_DIR: docs
 
           # ---- 微信推送通道配置 ----
           NOTIFY_CHANNEL: ${{ secrets.NOTIFY_CHANNEL || 'wecom_aibot' }}
@@ -77,16 +78,49 @@ jobs:
         run: |
           if [ "${{ inputs.test_notify }}" = "true" ]; then
             python -m src.main --test-notify
-          elif [ "${{ inputs.dry_run }}" = "true" ]; then
-            python -m src.main --dry-run --save-output output/briefing.md
           else
-            python -m src.main --save-output output/briefing.md
+            # 先生成精美网页 (docs/) 和微信导读文件，稍等发布完网页后再发微信，确保点开链接即可阅读最新一期
+            python -m src.main --dry-run --save-output output/wechat_digest.md
           fi
 
-      - name: Archive generated briefing (7 days)
-        if: always() && hashFiles('output/briefing.md') != ''
+      - name: Publish Web UI & Daily Archive to docs/
+        if: inputs.test_notify != true
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add docs/
+          if ! git diff --cached --quiet; then
+            DATE_BJT=$(TZ='Asia/Shanghai' date +'%Y-%m-%d')
+            git commit -m "chore(site): update global briefing web UI ($DATE_BJT) [skip ci]"
+            git push
+          else
+            echo "No changes in docs/ to commit."
+          fi
+
+      - name: Send WeCom Digest with Web UI Link
+        if: inputs.test_notify != true && inputs.dry_run != true
+        env:
+          NOTIFY_CHANNEL: ${{ secrets.NOTIFY_CHANNEL || 'wecom_aibot' }}
+          WECOM_AIBOT_ID: ${{ secrets.WECOM_AIBOT_ID }}
+          WECOM_AIBOT_SECRET: ${{ secrets.WECOM_AIBOT_SECRET }}
+          WECOM_AIBOT_CHATID: ${{ secrets.WECOM_AIBOT_CHATID }}
+          WECOM_AIBOT_CHAT_TYPE: ${{ secrets.WECOM_AIBOT_CHAT_TYPE || '1' }}
+          WECOM_CORP_ID: ${{ secrets.WECOM_CORP_ID }}
+          WECOM_AGENT_ID: ${{ secrets.WECOM_AGENT_ID }}
+          WECOM_SECRET: ${{ secrets.WECOM_SECRET }}
+          WECOM_TO_USER: ${{ secrets.WECOM_TO_USER || '@all' }}
+          WECOM_MSG_TYPE: ${{ secrets.WECOM_MSG_TYPE || 'text' }}
+          WECOM_API_BASE_URL: ${{ secrets.WECOM_API_BASE_URL }}
+          WECOM_WEBHOOK_URL: ${{ secrets.WECOM_WEBHOOK_URL }}
+          PUSHPLUS_TOKEN: ${{ secrets.PUSHPLUS_TOKEN }}
+          SERVERCHAN_KEY: ${{ secrets.SERVERCHAN_KEY }}
+        run: |
+          python -m src.main --notify-file output/wechat_digest.md
+
+      - name: Archive digest artifact (7 days)
+        if: always() && hashFiles('output/wechat_digest.md') != ''
         uses: actions/upload-artifact@v4
         with:
           name: morning-briefing-${{ github.run_number }}
-          path: output/briefing.md
+          path: output/wechat_digest.md
           retention-days: 7

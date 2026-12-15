@@ -1,0 +1,916 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>全球情报晨报 · Global Morning Briefing</title>
+  <style>
+    :root {
+      --bg: #f6f5f1;
+      --surface: #ffffff;
+      --surface-soft: #faf9f6;
+      --surface-hover: #f0eee8;
+      --border: #e5e2d9;
+      --border-strong: #d4d0c5;
+      --text: #14171a;
+      --text-secondary: #4b5563;
+      --text-muted: #6b7280;
+      --accent: #1d4ed8;
+      --accent-soft: #eff6ff;
+      --crimson: #dc2626;
+      --crimson-soft: #fef2f2;
+      --emerald: #059669;
+      --emerald-soft: #ecfdf5;
+      --amber: #d97706;
+      --amber-soft: #fffbeb;
+      --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.04);
+      --shadow-md: 0 6px 20px rgba(15, 23, 42, 0.06);
+      --radius: 14px;
+      --radius-sm: 9px;
+      --font-sans: -apple-system, BlinkMacSystemFont, "PingFang SC", "Noto Sans SC", "Microsoft YaHei", "Segoe UI", sans-serif;
+      --font-serif: "Songti SC", "Noto Serif SC", Georgia, serif;
+    }
+
+    [data-theme="dark"] {
+      --bg: #0b0f17;
+      --surface: #121826;
+      --surface-soft: #171f30;
+      --surface-hover: #1e293b;
+      --border: #233046;
+      --border-strong: #334155;
+      --text: #f1f5f9;
+      --text-secondary: #cbd5e1;
+      --text-muted: #94a3b8;
+      --accent: #60a5fa;
+      --accent-soft: rgba(59, 130, 246, 0.14);
+      --crimson: #f87171;
+      --crimson-soft: rgba(239, 68, 68, 0.15);
+      --emerald: #34d399;
+      --emerald-soft: rgba(16, 185, 129, 0.15);
+      --amber: #fbbf24;
+      --amber-soft: rgba(245, 158, 11, 0.15);
+      --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.25);
+      --shadow-md: 0 8px 24px rgba(0, 0, 0, 0.35);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+    body {
+      font-family: var(--font-sans);
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.65;
+      -webkit-font-smoothing: antialiased;
+      padding-bottom: 72px;
+    }
+
+    a { color: var(--accent); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+
+    /* Reading progress bar */
+    #progress-bar {
+      position: fixed; top: 0; left: 0; height: 3px; width: 0%;
+      background: linear-gradient(90deg, #2563eb, #7c3aed, #ec4899);
+      z-index: 1000; transition: width 0.08s linear;
+    }
+
+    /* Sticky Top Navbar */
+    .topbar {
+      position: sticky; top: 0; z-index: 100;
+      background: color-mix(in srgb, var(--surface) 88%, transparent);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border-bottom: 1px solid var(--border);
+    }
+    .topbar-inner {
+      max-width: 1280px; margin: 0 auto; padding: 12px 20px;
+      display: flex; align-items: center; gap: 14px; flex-wrap: wrap;
+    }
+    .brand {
+      display: flex; align-items: center; gap: 10px; font-weight: 800;
+      font-size: 1.08rem; letter-spacing: -0.01em; color: var(--text);
+      white-space: nowrap;
+    }
+    .brand-dot {
+      width: 10px; height: 10px; border-radius: 50%;
+      background: #10b981; box-shadow: 0 0 0 4px rgba(16, 185, 129, 0.2);
+    }
+    .brand-sub {
+      font-size: 0.72rem; font-weight: 600; color: var(--text-muted);
+      letter-spacing: 0.08em; text-transform: uppercase;
+    }
+
+    .topbar-controls {
+      margin-left: auto; display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+    }
+    .search-box {
+      position: relative; display: flex; align-items: center;
+    }
+    .search-box input {
+      width: 220px; padding: 7px 12px 7px 32px; border-radius: 999px;
+      border: 1px solid var(--border); background: var(--surface-soft);
+      color: var(--text); font-size: 0.85rem; outline: none;
+      transition: all 0.2s;
+    }
+    .search-box input:focus {
+      width: 270px; border-color: var(--accent); background: var(--surface);
+    }
+    .search-box .search-icon {
+      position: absolute; left: 11px; font-size: 0.85rem; color: var(--text-muted); pointer-events: none;
+    }
+
+    select.date-select, button.ctrl-btn {
+      padding: 7px 12px; border-radius: 999px; border: 1px solid var(--border);
+      background: var(--surface-soft); color: var(--text); font-size: 0.83rem;
+      font-weight: 500; cursor: pointer; transition: all 0.15s;
+    }
+    select.date-select:hover, button.ctrl-btn:hover {
+      background: var(--surface-hover); border-color: var(--border-strong);
+    }
+
+    /* Main Container */
+    .container {
+      max-width: 1280px; margin: 0 auto; padding: 22px 20px 0;
+    }
+
+    /* Hero Masthead */
+    .hero {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 28px 30px;
+      box-shadow: var(--shadow-md);
+      position: relative;
+      overflow: hidden;
+      margin-bottom: 20px;
+    }
+    .hero::before {
+      content: "";
+      position: absolute; top: 0; left: 0; right: 0; height: 4px;
+      background: linear-gradient(90deg, #1d4ed8, #7c3aed, #db2777);
+    }
+    .hero-meta {
+      display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+      font-size: 0.8rem; color: var(--text-muted); margin-bottom: 12px;
+    }
+    .meta-pill {
+      display: inline-flex; align-items: center; gap: 5px;
+      padding: 3px 10px; border-radius: 999px;
+      background: var(--surface-soft); border: 1px solid var(--border);
+      font-weight: 500;
+    }
+    .meta-pill.accent {
+      background: var(--accent-soft); color: var(--accent); border-color: transparent;
+    }
+    .hero-headline {
+      font-size: clamp(1.32rem, 2.5vw, 1.85rem);
+      font-weight: 800; line-height: 1.38; letter-spacing: -0.02em;
+      color: var(--text); margin-bottom: 16px;
+    }
+    .keyword-row {
+      display: flex; gap: 8px; flex-wrap: wrap;
+    }
+    .keyword-chip {
+      font-size: 0.78rem; font-weight: 600; padding: 4px 11px; border-radius: 999px;
+      background: var(--surface-soft); border: 1px solid var(--border);
+      color: var(--text-secondary); cursor: pointer; transition: all 0.15s;
+    }
+    .keyword-chip:hover {
+      border-color: var(--accent); color: var(--accent); background: var(--accent-soft);
+    }
+
+    /* Section Nav Bar */
+    .nav-strip {
+      position: sticky; top: 57px; z-index: 90;
+      background: color-mix(in srgb, var(--bg) 92%, transparent);
+      backdrop-filter: blur(10px);
+      padding: 10px 0; margin-bottom: 18px;
+      display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none;
+    }
+    .nav-strip::-webkit-scrollbar { display: none; }
+    .nav-pill {
+      white-space: nowrap; padding: 7px 14px; border-radius: 999px;
+      border: 1px solid var(--border); background: var(--surface);
+      color: var(--text-secondary); font-size: 0.84rem; font-weight: 600;
+      cursor: pointer; transition: all 0.15s; box-shadow: var(--shadow-sm);
+    }
+    .nav-pill:hover { border-color: var(--accent); color: var(--accent); }
+    .nav-pill.active {
+      background: var(--text); color: var(--bg); border-color: var(--text);
+    }
+
+    /* Panel Card */
+    .panel {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 22px 24px;
+      box-shadow: var(--shadow-sm); margin-bottom: 22px;
+    }
+    .panel-header {
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 12px; flex-wrap: wrap; margin-bottom: 16px;
+    }
+    .panel-title {
+      font-size: 1.15rem; font-weight: 800; display: flex; align-items: center; gap: 8px;
+    }
+    .panel-lead {
+      font-size: 0.9rem; color: var(--text-secondary);
+      padding: 10px 14px; border-radius: var(--radius-sm);
+      background: var(--surface-soft); border-left: 3px solid var(--accent);
+      margin-bottom: 18px;
+    }
+
+    /* Top 5 Highlights Grid */
+    .highlights-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(225px, 1fr)); gap: 14px;
+    }
+    .highlight-card {
+      background: var(--surface-soft); border: 1px solid var(--border);
+      border-radius: 12px; padding: 15px 16px; display: flex; flex-direction: column;
+      transition: transform 0.15s, border-color 0.15s, box-shadow 0.15s;
+    }
+    .highlight-card:hover {
+      transform: translateY(-2px); border-color: var(--accent); box-shadow: var(--shadow-md);
+    }
+    .hl-top {
+      display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px;
+    }
+    .hl-num {
+      font-size: 0.75rem; font-weight: 800; color: var(--text-muted);
+      font-variant-numeric: tabular-nums;
+    }
+    .badge {
+      display: inline-block; font-size: 0.72rem; font-weight: 700;
+      padding: 2px 8px; border-radius: 999px;
+    }
+    .badge-accent { background: var(--accent-soft); color: var(--accent); }
+    .badge-high { background: var(--crimson-soft); color: var(--crimson); }
+    .badge-mid { background: var(--amber-soft); color: var(--amber); }
+    .badge-trend { background: var(--emerald-soft); color: var(--emerald); }
+    .badge-muted { background: var(--surface-hover); color: var(--text-secondary); }
+
+    .hl-title {
+      font-size: 0.95rem; font-weight: 700; line-height: 1.4; margin-bottom: 7px; color: var(--text);
+    }
+    .hl-brief {
+      font-size: 0.83rem; color: var(--text-secondary); flex: 1; margin-bottom: 10px;
+    }
+    .hl-link { font-size: 0.78rem; font-weight: 600; }
+
+    /* Market Ticker Board */
+    .sub-tabs { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+    .sub-tab {
+      padding: 4px 11px; border-radius: 999px; border: 1px solid var(--border);
+      background: var(--surface-soft); color: var(--text-secondary);
+      font-size: 0.78rem; font-weight: 600; cursor: pointer;
+    }
+    .sub-tab.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+
+    .market-grid {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(175px, 1fr)); gap: 10px;
+    }
+    .mkt-card {
+      background: var(--surface-soft); border: 1px solid var(--border);
+      border-radius: 11px; padding: 12px 13px;
+      font-variant-numeric: tabular-nums;
+      transition: border-color 0.15s;
+    }
+    .mkt-card:hover { border-color: var(--border-strong); }
+    .mkt-top {
+      display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;
+    }
+    .mkt-name { font-size: 0.82rem; font-weight: 700; color: var(--text); }
+    .mkt-group { font-size: 0.68rem; color: var(--text-muted); }
+    .mkt-price { font-size: 1.12rem; font-weight: 800; letter-spacing: -0.01em; margin-bottom: 4px; }
+    .mkt-unit { font-size: 0.7rem; font-weight: 500; color: var(--text-muted); margin-left: 3px; }
+    .mkt-bottom { display: flex; justify-content: space-between; align-items: center; font-size: 0.76rem; }
+    .mkt-change {
+      font-weight: 700; padding: 1px 7px; border-radius: 6px;
+    }
+    .mkt-date { font-size: 0.69rem; color: var(--text-muted); }
+
+    /* Color Convention: CN (红涨绿跌) vs INTL (绿涨红跌) */
+    body.color-cn .up { color: var(--crimson); background: var(--crimson-soft); }
+    body.color-cn .down { color: var(--emerald); background: var(--emerald-soft); }
+    body.color-intl .up { color: var(--emerald); background: var(--emerald-soft); }
+    body.color-intl .down { color: var(--crimson); background: var(--crimson-soft); }
+    .flat { color: var(--text-muted); background: var(--surface-hover); }
+
+    .market-commentary {
+      margin-top: 16px; padding: 14px 16px; border-radius: 11px;
+      background: var(--accent-soft); color: var(--text);
+      font-size: 0.9rem; line-height: 1.7;
+    }
+    .market-commentary strong { color: var(--accent); }
+
+    /* Deep Editorial News Cards */
+    .articles-grid {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(360px, 1fr)); gap: 16px;
+    }
+    .article-card {
+      background: var(--surface-soft); border: 1px solid var(--border);
+      border-radius: 12px; padding: 17px 18px; display: flex; flex-direction: column;
+      transition: border-color 0.15s, box-shadow 0.15s;
+    }
+    .article-card:hover {
+      border-color: var(--accent); box-shadow: var(--shadow-md);
+    }
+    .article-tags {
+      display: flex; gap: 6px; align-items: center; flex-wrap: wrap; margin-bottom: 9px;
+    }
+    .article-title {
+      font-size: 1.02rem; font-weight: 750; line-height: 1.42; margin-bottom: 9px; color: var(--text);
+    }
+    .article-summary {
+      font-size: 0.89rem; color: var(--text-secondary); line-height: 1.72;
+      flex: 1; margin-bottom: 12px;
+    }
+    .source-links {
+      display: flex; gap: 7px; flex-wrap: wrap; padding-top: 10px;
+      border-top: 1px dashed var(--border);
+    }
+    .source-pill {
+      font-size: 0.75rem; font-weight: 600; padding: 3px 9px; border-radius: 6px;
+      background: var(--surface); border: 1px solid var(--border); color: var(--accent);
+      transition: all 0.15s;
+    }
+    .source-pill:hover {
+      background: var(--accent); color: #fff; border-color: var(--accent); text-decoration: none;
+    }
+
+    /* Earthquakes & Watchlist Two-Column Row */
+    .two-col {
+      display: grid; grid-template-columns: 1.15fr 0.85fr; gap: 20px; margin-bottom: 22px;
+    }
+    .quake-list { display: flex; flex-direction: column; gap: 9px; }
+    .quake-row {
+      display: flex; align-items: center; gap: 12px; padding: 10px 12px;
+      border-radius: 10px; background: var(--surface-soft); border: 1px solid var(--border);
+    }
+    .quake-mag {
+      min-width: 54px; text-align: center; font-weight: 800; font-size: 0.92rem;
+      padding: 5px 8px; border-radius: 8px; font-variant-numeric: tabular-nums;
+    }
+    .mag-severe { background: var(--crimson-soft); color: var(--crimson); }
+    .mag-mod { background: var(--amber-soft); color: var(--amber); }
+    .mag-light { background: var(--surface-hover); color: var(--text-secondary); }
+    .quake-info { flex: 1; min-width: 0; }
+    .quake-place { font-size: 0.88rem; font-weight: 650; color: var(--text); }
+    .quake-meta { font-size: 0.76rem; color: var(--text-muted); margin-top: 2px; }
+
+    .watch-list { display: flex; flex-direction: column; gap: 11px; }
+    .watch-item {
+      padding: 12px 14px; border-radius: 10px;
+      background: var(--surface-soft); border: 1px solid var(--border);
+      border-left: 3px solid var(--amber);
+    }
+    .watch-topic { font-size: 0.92rem; font-weight: 700; margin-bottom: 4px; }
+    .watch-detail { font-size: 0.84rem; color: var(--text-secondary); }
+
+    /* Raw Global Intelligence Wire */
+    .wire-list { display: flex; flex-direction: column; gap: 8px; }
+    .wire-row {
+      display: flex; align-items: flex-start; gap: 10px; padding: 11px 13px;
+      border-radius: 10px; background: var(--surface-soft); border: 1px solid var(--border);
+      transition: background 0.12s;
+    }
+    .wire-row:hover { background: var(--surface-hover); }
+    .wire-cat {
+      white-space: nowrap; font-size: 0.72rem; font-weight: 700;
+      padding: 2px 8px; border-radius: 6px; background: var(--surface);
+      border: 1px solid var(--border); color: var(--text-secondary); margin-top: 2px;
+    }
+    .wire-main { flex: 1; min-width: 0; }
+    .wire-title {
+      font-size: 0.9rem; font-weight: 650; color: var(--text); display: block; margin-bottom: 3px;
+    }
+    .wire-title:hover { color: var(--accent); }
+    .wire-summary { font-size: 0.8rem; color: var(--text-muted); margin-bottom: 4px; }
+    .wire-meta { font-size: 0.73rem; color: var(--text-muted); display: flex; gap: 10px; flex-wrap: wrap; }
+
+    .load-more-btn {
+      display: block; width: 100%; margin-top: 14px; padding: 10px;
+      border-radius: 10px; border: 1px dashed var(--border-strong);
+      background: var(--surface-soft); color: var(--text-secondary);
+      font-size: 0.86rem; font-weight: 600; cursor: pointer;
+    }
+    .load-more-btn:hover { background: var(--surface-hover); color: var(--accent); }
+
+    .empty-state {
+      text-align: center; padding: 32px 16px; color: var(--text-muted); font-size: 0.9rem;
+    }
+    .footer {
+      max-width: 1280px; margin: 28px auto 0; padding: 0 20px;
+      text-align: center; font-size: 0.78rem; color: var(--text-muted);
+    }
+
+    @media (max-width: 900px) {
+      .two-col { grid-template-columns: 1fr; }
+      .articles-grid { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 640px) {
+      .topbar-inner { padding: 10px 14px; }
+      .container { padding: 14px 12px 0; }
+      .hero { padding: 20px 18px; }
+      .panel { padding: 16px 15px; }
+      .search-box input { width: 155px; }
+      .search-box input:focus { width: 195px; }
+      .market-grid { grid-template-columns: repeat(2, 1fr); }
+      .nav-strip { top: 96px; }
+    }
+  </style>
+</head>
+<body class="color-cn">
+  <div id="progress-bar"></div>
+
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <span class="brand-dot"></span>
+        <span>🌍 全球情报晨报</span>
+        <span class="brand-sub">Global Briefing</span>
+      </div>
+
+      <div class="topbar-controls">
+        <div class="search-box">
+          <span class="search-icon">🔍</span>
+          <input id="global-search" type="search" placeholder="搜索全部报道与情报..." />
+        </div>
+        <select id="date-select" class="date-select" title="切换历史早报日期"></select>
+        <button id="color-toggle" class="ctrl-btn" title="切换涨跌配色">红涨绿跌</button>
+        <button id="theme-toggle" class="ctrl-btn" title="切换深色/浅色模式">🌙</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- Hero Section -->
+    <section class="hero" id="hero-section"></section>
+
+    <!-- Sticky Section Filter Strip -->
+    <nav class="nav-strip" id="nav-strip"></nav>
+
+    <!-- Top 5 Highlights -->
+    <section class="panel" id="sec-highlights"></section>
+
+    <!-- Global 20-Ticker Market Dashboard -->
+    <section class="panel" id="sec-markets"></section>
+
+    <!-- AI 6 Deep Editorial Sections -->
+    <div id="editorial-sections"></div>
+
+    <!-- Earthquakes + Today Watch -->
+    <div class="two-col" id="sec-quake-watch">
+      <section class="panel" id="sec-quakes" style="margin-bottom:0"></section>
+      <section class="panel" id="sec-watch" style="margin-bottom:0"></section>
+    </div>
+
+    <!-- Full Searchable Global Raw Intelligence Wire (150-200+ items) -->
+    <section class="panel" id="sec-wire"></section>
+  </main>
+
+  <footer class="footer" id="footer-info"></footer>
+
+  <script>
+    window.__INITIAL_BRIEFING__ = {"date": "2026-12-15", "generated_at": "2026-12-15 21:32 (北京时间)", "lookback_hours": 24, "engine": "gemini/gemini-3.5-flash-lite", "stats": {"succeeded_sources": 70, "failed_sources": ["RSS:Google News 国际(中文)", "RSS:Google News 中国(中文)"], "total_items": 214, "counts": {"world_news": 40, "asia_china_news": 28, "earthquakes": 14, "disaster_alerts": 0, "finance_news": 35, "market_quotes": 20, "tech_news": 35, "hn_stories": 16, "arxiv_papers": 10, "hf_papers": 8, "medicine_news": 24, "space_energy_news": 18}}, "briefing": {"headline": "2026年12月15日全球早报：G20迈阿密峰会聚焦能源安全与AI地缘博弈，俄乌开启战争以来最大规模战俘交换，全球主要股市集体承压下挫，金银价格强势走高。", "keywords": ["G20峰会", "俄乌战俘交换", "美股回调", "黄金与白银大涨", "AI产业与大模型"], "top_highlights": [{"tag": "地缘", "title": "俄罗斯与乌克兰将在未来两天举行战争以来最大规模战俘交换", "brief": "超3000名人员将被交换，此前该协议于上月在阿布扎比达成，引发国际社会广泛关注。", "url": "https://www.bbc.co.uk/news/articles/cm4gn138dl9wo?at_medium=RSS&at_campaign=rss"}, {"tag": "财经", "title": "G20迈阿密峰会开幕：全球领导人聚焦能源安全与人工智能博弈", "brief": "峰会期间地缘冲突对燃料价格的影响成为焦点，多国领导人及科技巨头齐聚佛罗里达州。", "url": "https://www.nytimes.com/live/2026/12/15/us/trump-g20-summit"}, {"tag": "亚太", "title": "中墨印等多国领导人亮相G20，墨西哥总统经济舱出行备受赞誉", "brief": "中美领导人第四次会晤在即，墨西哥总统辛鲍姆经济舱出行赢得中国社交媒体及国际社会好评。", "url": "https://www.scmp.com/news/china/diplomacy/article/3378189/mexican-presidents-frugal-g20-travel-wins-praise-chinese-social-media"}, {"tag": "AI", "title": "中国博士生宣称“完全彻底解决”物理AI关键难题引发全球热议", "brief": "相关突破性宣称在科技界引发兴奋与审慎怀疑，并已获得图灵奖得主框架创建者的回应。", "url": "https://www.scmp.com/tech/tech-trends/article/3378200/chinese-student-claims-have-completely-solved-key-physical-ai-problem"}, {"tag": "医药", "title": "阿斯利康宣布以101亿美元现金收购罕见病药企Rhythm Pharmaceuticals", "brief": "此举旨在进一步扩大其罕见肥胖症及罕见病药物研发与产品组合实力。", "url": "https://www.statnews.com/2026/12/15/astrazeneca-acquires-rhythm-pharmaceuticals-obesity-imcivree/?utm_campaign=rss"}], "market_commentary": "过去24小时全球金融市场总体呈避险与承压格局。美股集体下挫，标普500指数报6984.58点（跌1.15%），纳斯达克综合指数跌1.18%至23308.75点，道琼斯工业指数跌1.01%至48499.55点，恐慌指数VIX微跌5.24%报23.32；亚太市场同步走弱，日经225指数跌0.83%报58198.21点，香港恒生指数跌0.92%报22126.36点，上证指数微跌0.14%；欧洲主要股指全线走低，英国富时100与德国DAX分别下跌0.79%与0.60%。在大宗商品与外汇方面，COMEX黄金大涨1.07%至3729.0美元/盎司，COMEX白银暴涨3.59%至43.23美元/盎司，避险属性凸显；WTI原油与布伦特原油分别收跌0.66%和2.58%；美元指数微升至106.04，10年期美债收益率收报4.86%；加密货币市场表现分化，比特币微跌0.11%报45645.11美元，以太坊小幅上涨0.84%至1395.04美元。", "sections": [{"id": "world", "icon": "🔴", "title": "国际政治与地缘冲突", "lead": "G20迈阿密峰会聚焦能源安全、地缘政治与AI监管，俄乌达成战争以来最大规模战俘交换。", "items": [{"title": "俄乌将进行战争以来最大规模战俘交换，超三千人获释", "importance": "重大", "region": "俄乌", "summary": "俄罗斯与乌克兰计划于周二和周三进行超过3000人的大规模战俘交换。该协议于上月在阿布扎比达成，标志着冲突双方在人道主义议题上取得阶段性进展。", "sources": [{"name": "BBC World", "url": "https://www.bbc.co.uk/news/articles/cm4gn138dl9wo?at_medium=RSS&at_campaign=rss"}]}, {"title": "G20迈阿密峰会开幕：特朗普主持峰会，普京发表视频讲话", "importance": "重大", "region": "欧美/全球", "summary": "二十国集团（G20）峰会在美国迈阿密及海湖庄园举行，俄罗斯总统普京通过视频发表和平讲话，引发欧洲领导人与美国总统特朗普的各方表态与激烈博弈。", "sources": [{"name": "NPR World", "url": "https://www.npr.org/2026/12/15/nx-s1-6079629/putin-g20-ukraine"}]}, {"title": "国际刑事法院荣获欧盟萨哈罗夫思想自由奖", "importance": "关注", "region": "欧洲", "summary": "欧洲议会将2026年萨哈罗夫思想自由奖授予国际刑事法院（ICC）。在面临来自特朗普政府持续批评与压力的背景下，此举凸显了欧洲对国际司法机构的支持。", "sources": [{"name": "DW 德国之声", "url": "https://www.dw.com/en/international-criminal-court-receives-eu-s-sakharov-prize/a-80229812?maca=en-rss-en-world-4025-rdf"}]}, {"title": "美国持续制裁与石油封锁导致古巴农业生产陷入战时规模崩溃", "importance": "关注", "region": "拉美", "summary": "半个多世纪的中央计划经济本就使古巴农业脆弱，而美国严厉制裁与油气封锁导致当地粮食产量骤降，引发严重的人道与民生危机。", "sources": [{"name": "NYT World", "url": "https://www.nytimes.com/2026/12/15/world/americas/cuba-agriculture-farming-us-sanctions.html"}]}, {"title": "德国萨克森-安哈尔特州新任极右翼州长计划设立“重新移民”办公室", "importance": "趋势", "region": "欧洲", "summary": "德国自纳粹时代以来的首位极右翼州长Ulrich Siegmund在首次议会演讲中承诺，将坚定推进强硬的移民限制及遣返议程，引发欧洲政坛对极右翼思潮抬头的强烈担忧。", "sources": [{"name": "France 24", "url": "https://www.france24.com/en/europe/20261215-germany-s-first-far-right-premier-since-nazi-era-to-set-up-remigration-office"}]}, {"title": "法国反垄断监管机构对Meta处以2.75亿欧元罚款", "importance": "关注", "region": "欧洲", "summary": "法国监管机构以滥用社交媒体在线广告市场支配地位为由，对Meta公司开出2.75亿欧元巨额罚单，指控其在广告业务中存在歧视性行为。", "sources": [{"name": "France 24", "url": "https://www.france24.com/en/business/20261215-meta-fined-275-million-euros-french-watchdog-social-media-advertising-practices"}]}]}, {"id": "asia_china", "icon": "🇨🇳", "title": "中国与亚太焦点", "lead": "亚太地区聚焦G20期间大国互动与区域经贸合作，香港国际机场荣膺全球领先大奖。", "items": [{"title": "中国博士生宣称攻克物理AI核心架构难题，引发全球科技界高度关注", "importance": "重大", "region": "中国", "summary": "一名中国博士生声称已“完全彻底解决”开发替代性AI架构的关键问题，在学术与产业界引发广泛的兴奋与审慎讨论，甚至吸引了图灵奖得主及原框架创建者的回应。", "sources": [{"name": "SCMP 南华早报", "url": "https://www.scmp.com/tech/tech-trends/article/3378200/chinese-student-claims-have-completely-solved-key-physical-ai-problem"}]}, {"title": "香港国际机场击败迪拜夺得2026年世界旅游大奖“全球领先机场”称号", "importance": "关注", "region": "中国香港", "summary": "凭借卓越的客户体验和总体表现，香港国际机场在2026年世界旅游大奖中脱颖而出，打破了迪拜国际机场对该奖项的长期垄断。", "sources": [{"name": "SCMP 南华早报", "url": "https://www.scmp.com/news/hong-kong/hong-kong-economy/article/3378201/hong-kong-ends-dubais-streak-win-worlds-leading-airport-2026-travel-awards"}]}, {"title": "墨西哥总统辛鲍姆经济舱赴美出席G20峰会在中国社交媒体获赞", "importance": "趋势", "region": "亚太/拉美", "summary": "墨西哥总统辛鲍姆选择搭乘经济舱前往迈阿密参加G20峰会，其务实简朴的出行作风在网络上赢得了中国网民与国际舆论的广泛好评。", "sources": [{"name": "SCMP China", "url": "https://www.scmp.com/news/china/diplomacy/article/3378189/mexican-presidents-frugal-g20-travel-wins-praise-chinese-social-media"}]}, {"title": "中国科学家在硅晶圆上培育人类脑细胞，以构建下一代类脑计算系统", "importance": "趋势", "region": "中国", "summary": "据科技日报报道，中国科学研究团队正致力于在硅晶圆上培育人类脑细胞，力图为下一代人工智能硬件开发活体生物计算系统。", "sources": [{"name": "SCMP China", "url": "https://www.scmp.com/news/china/science/article/3378177/chinese-scientists-grow-human-brain-cells-silicon-wafers-ai-hardware-bid"}]}, {"title": "泰国宣布对外国游客征收450泰铢（13.30美元）入境费", "importance": "关注", "region": "东南亚", "summary": "泰国政府正式决定对海外入境游客征收旅游发展及保险统筹费，旨在进一步提升当地旅游业竞争力并为游客提供在泰期间的短期保险保障。", "sources": [{"name": "CNA 亚洲新闻台", "url": "https://www.channelnewsasia.com/asia/thailand-tourism-levy-450-baht-foreign-visitors-6717321"}]}]}, {"id": "finance", "icon": "📈", "title": "全球金融与商业深度复盘", "lead": "美股大盘持续回调，标普纳斯达克跌幅超1%，黄金白银因避险情绪大幅走高。", "items": [{"title": "甲骨文发布强劲的第二财季财报，云业务销售额激增超预期", "importance": "重大", "region": "美国", "summary": "甲骨文公布了超出华尔街预期的Q2营收与利润数据，受益于云计算业务的强劲增长，但华尔街分析师对该股是否构成短期买入良机仍存在分歧。", "sources": [{"name": "CNBC Top News", "url": "https://www.cnbc.com/2026/12/15/oracle-earnings-beat-estimates-analyst-price-targets.html"}]}, {"title": "辉瑞公布疲软的2027年业绩展望，面临50亿美元专利过期冲击", "importance": "重大", "region": "美国", "summary": "辉瑞预计2027财年销售额将因多款畅销药物专利独占权到期而承受约50亿美元的收入打击，凸显出其在寻找下一代重磅单品上面临的严峻挑战。", "sources": [{"name": "MarketWatch", "url": "https://www.marketwatch.com/story/pfizer-spent-80-billion-to-find-its-next-blockbuster-its-outlook-for-2027-shows-why-8451bb71?mod=mw_rss_topstories"}]}, {"title": "澳联储近30年来首次出售黄金储备，以应对美元走强压力", "importance": "关注", "region": "澳大利亚", "summary": "受美元指数持续走高与全球宏观环境压力影响，澳大利亚储备银行实施了近30年来的首次黄金减持动作，引发对全球外汇储备配置策略的讨论。", "sources": [{"name": "CNBC Top News", "url": "https://www.cnbc.com/2026/12/15/australia-central-bank-gold-sale.html"}]}, {"title": "英伟达据称给予亚马逊长达364天付款期以采购数十亿美元AI芯片", "importance": "趋势", "region": "美国", "summary": "据报道，GPU巨头英伟达给予亚马逊近一年的账期来支付巨额AI芯片采购款，此举在市场上引发了对AI基础设施繁荣期资金链与现金流周转状况的新审视。", "sources": [{"name": "MarketWatch", "url": "https://www.marketwatch.com/story/nvidia-reportedly-gives-amazon-extra-time-to-pay-billions-for-ai-chips-testing-the-ai-boom-0b94a813?mod=mw_rss_topstories"}]}, {"title": "IMF与乌克兰达成协议将为其批准总计16亿美元的新贷款援助", "importance": "关注", "region": "欧洲", "summary": "国际货币基金组织（IMF）已从基辅的国际合作伙伴处获得足够资金担保，将正式推进总额16亿美元的新一轮贷款发放程序。", "sources": [{"name": "FT World", "url": "https://www.ft.com/content/3282de62-6bba-4295-81b0-ea9ff4e54ca6?syn-25a6b1a6=1"}]}]}, {"id": "tech_ai", "icon": "🤖", "title": "科技、AI 与硬核工程", "lead": "多模态大模型与具身智能加速演进，英国CMA对Meta旗下WhatsApp的AI代理政策提出监管整改。", "items": [{"title": "英国CMA下令Meta在WhatsApp上允许竞争对手AI代理接入", "importance": "重大", "region": "英国", "summary": "英国竞争与市场管理局（CMA）裁定，Meta在封禁Instinct等竞争对手代理前必须允许其接入WhatsApp，相关反垄断调查仍在进行中。", "sources": [{"name": "TechCrunch AI", "url": "https://techcrunch.com/2026/12/15/uks-cma-orders-whatsapp-to-allow-other-ai-agents-after-it-blocked-instinct/"}]}, {"title": "Anthropic与五角大楼风波持续：特朗普网络安全主管人选曾投资该AI巨头", "importance": "关注", "region": "美国", "summary": "在五角大楼因技术军事限制将Anthropic列入黑名单后，特朗普提名的网络安全主管Kirsten Davies被曝曾持有该公司股票，引发政商利益冲突争议。", "sources": [{"name": "CNBC Top News", "url": "https://www.cnbc.com/2026/12/15/trump-kirsten-davies-anthropic-stock-pentagon-ban.html"}]}, {"title": "Anthropic Claude 正式支持在 iOS 与 Android 设备上创建自定义小组件", "importance": "趋势", "region": "全球", "summary": "Anthropic 推出新功能，允许用户直接在手机端构建和运行定制化 Claude 小组件，免去了传统应用商店审核流程，大幅提升AI交互便捷性。", "sources": [{"name": "TechCrunch AI", "url": "https://techcrunch.com/2026/12/15/claude-now-lets-you-create-widgets-on-ios-and-android/"}]}, {"title": "Neuralwatt 宣称其软件可在不增加电网负荷下将数据中心推理容量翻倍", "importance": "趋势", "region": "美国", "summary": "初创公司 Neuralwatt 开发了一种新型推理优化软件，声称能使现有AI数据中心在无需新建电厂的情况下实现两倍的算力吞吐输出。", "sources": [{"name": "TechCrunch AI", "url": "https://techcrunch.com/2026/12/15/neuralwatt-says-it-can-double-inference-capacity-without-new-power-plants-heres-how/"}]}, {"title": "富士康与吉利等车企持续加码智能驾驶，吉利千里浩瀚 G-ASD 开启无图主驾无人测试", "importance": "关注", "region": "中国", "summary": "吉利汽车宣布其千里浩瀚辅助驾驶系统正式开启主驾无人公开道路测试，首批数百辆L4级车辆在多地进行云端千亿参数大模型验证。", "sources": [{"name": "IT之家", "url": "https://www.ithome.com/1/042/459.htm"}]}]}, {"id": "medicine", "icon": "🧬", "title": "医学与生命科学进展", "lead": "阿斯利康百亿美元收购罕见病药企，多项靶向免疫疗法与阿尔茨海默病研究取得积极进展。", "items": [{"title": "阿斯利康斥资 101 亿美元收购罕见病药企 Rhythm Pharmaceuticals", "importance": "重大", "region": "英国/美国", "summary": "跨国制药巨头阿斯利康宣布以101亿美元现金收购专注于罕见肥胖症及相关基因疾病疗法的Rhythm Pharmaceuticals，以进一步丰富其罕见病产品管线。", "sources": [{"name": "STAT News", "url": "https://www.statnews.com/2026/12/15/astrazeneca-acquires-rhythm-pharmaceuticals-obesity-imcivree/?utm_campaign=rss"}]}, {"title": "实验性药物 etavopivat 显著降低镰状细胞病患者疼痛危机发生率", "importance": "关注", "region": "美国", "summary": "临床试验显示，接受实验性新药etavopivat治疗的镰状细胞病（SCD）患者血管闭塞性危机（VOC）年发生率显著下降，且血红蛋白水平有所提升。", "sources": [{"name": "Medical Xpress", "url": "https://medicalxpress.com/news/2026-12-etavopivat-pain-crises-hemoglobin-people.html"}]}, {"title": "III期临床试验表明免疫疗法 elranatamab 显著改善多发性骨髓瘤无进展生存期", "importance": "关注", "region": "全球", "summary": "MagnetisMM-32临床试验结果显示，经治多发性骨髓瘤患者在接受elranatamab免疫治疗后，一年无进展生存率达74.1%，展现出强大的临床抗肿瘤疗效。", "sources": [{"name": "Medical Xpress", "url": "https://medicalxpress.com/news/2026-12-immunotherapy-significantly-free-survival-multiple.html"}]}, {"title": "近畿大学研究发现：天然氨基酸精氨酸可大幅减少小鼠大脑中的阿尔茨海默病损伤", "importance": "趋势", "region": "日本", "summary": "日本近畿大学研究人员发现，口服补充价格低廉且易获取的自然氨基酸精氨酸，能够在动物实验中显著减少阿尔茨海默病引起的脑部病理损伤。", "sources": [{"name": "ScienceDaily Health", "url": "https://www.sciencedaily.com/releases/2026/12/261214203101.htm"}]}, {"title": "AI 辅助筛查研究显示有望在类风湿关节炎出现疼痛症状前实现早期预警", "importance": "趋势", "region": "全球", "summary": "科学家发现类风湿关节炎在关节出现痛感多年前即会留下隐匿的生物学标志，研究人员正利用人工智能技术建立模型，以期在发病前精准预测并提前干预。", "sources": [{"name": "ScienceDaily Health", "url": "https://www.sciencedaily.com/releases/2026/12/261213004652.htm"}]}]}, {"id": "space_energy", "icon": "⚡", "title": "航天、能源与前沿科学", "lead": "欧洲拟首次为独立载人航天项目拨款，聚变能源初创公司Shine Fusion获超3亿美元融资。", "items": [{"title": "欧洲国家预计将投票通过首笔独立载人航天计划初始预算", "importance": "重大", "region": "欧洲", "summary": "欧洲各国政府计划在此次峰会上为首个欧洲自主载人航天飞行项目划拨初始资金，这对从未独立将宇航员送入太空的欧洲来说具有重要的里程碑意义。", "sources": [{"name": "Phys.org Science", "url": "https://phys.org/news/2026-12-europeans-allocate-funds-space.html"}]}, {"title": "聚变能源初创公司 Shine Fusion 获得超 3 亿美元融资", "importance": "重大", "region": "全球", "summary": "尽管采取了不建造示范发电厂的非传统路线，Shine Fusion仍成功筹集了超过3亿美元资金，其另辟蹊径的核聚变商业化路径获得了风险投资界的青睐。", "sources": [{"name": "TechCrunch", "url": "https://techcrunch.com/2026/12/15/shine-fusion-raises-over-300m-for-unorthodox-path-for-fusion-power/"}]}, {"title": "最新气候里程碑报告警告：澳大利亚未来将面临更严峻的高温、野火与干旱", "importance": "关注", "region": "大洋洲", "summary": "澳大利亚周二发布的一份里程碑式气候报告指出，当地未来气温上升已“几乎不可避免”，这将进一步加剧野火周期、内陆干旱以及海洋热浪对珊瑚礁的破坏。", "sources": [{"name": "Phys.org Science", "url": "https://phys.org/news/2026-12-hotter-australia-drought.html"}]}, {"title": "分析显示欧洲航空业完全有能力实现首个可持续合成航空燃料（e-SAF）阶段目标", "importance": "趋势", "region": "欧洲", "summary": "一项最新全球分析报告显示，自2025年中期以来，全球已规划的合成可持续航空燃料项目产能增长近30%，足以支持欧洲满足其第一阶段的减排及低碳航油目标。", "sources": [{"name": "CleanTechnica", "url": "https://cleantecnia.com/2026/12/14/the-eu-can-meet-its-first-aviation-targets-on-sustainable-synthetic-fuels-new-global-analysis-suggests/"}]}, {"title": "天文学家在早期宇宙中发现超大质量星系团，刷新最远距离纪录", "importance": "趋势", "region": "宇宙", "summary": "通过对早期宇宙星系团的观测研究，科学家揭示了早期宏大结构形成的机制，并记录了位于宇宙极早期核心区域、相对静止的不活跃超大星系团新纪录。", "sources": [{"name": "Phys.org Science", "url": "https://phys.org/news/2026-12-massive-galaxy-cluster-early-universe.html"}]}]}], "today_watch": [{"topic": "G20迈阿密峰会闭门会谈与特朗普-习近平晚宴成果", "detail": "持续跟踪中美领导人第四次会晤的具体经贸及地缘政治成果，以及峰会在能源安全与AI管控上达成的共同声明。"}, {"topic": "俄乌大规模战俘交换落实进展", "detail": "关注周二至周三期间超3000人战俘交换的实际执行情况及对乌克兰战局和人道局势的边际影响。"}, {"topic": "美国批发通胀及宏观经济数据表现", "detail": "观察金融市场在标普500经历显著回调后的止跌企稳迹象，以及宏观通胀数据对美联储下一步降息预期的引导。"}, {"topic": "欧洲针对科技巨头反垄断及合规审查", "detail": "跟进英国CMA对Meta及欧盟对特斯拉、苹果等科技巨头在AI代理、自动驾驶及数据合规方面的最新监管动态。"}]}, "markets": [{"symbol": "^GSPC", "name": "标普 500", "group": "美股", "price": 6984.58, "change": -81.59, "change_pct": -1.15, "trade_date": "2026-12-14", "unit": ""}, {"symbol": "^IXIC", "name": "纳斯达克综合", "group": "美股", "price": 23308.75, "change": -279.21, "change_pct": -1.18, "trade_date": "2026-12-14", "unit": ""}, {"symbol": "^DJI", "name": "道琼斯工业", "group": "美股", "price": 48499.55, "change": -494.33, "change_pct": -1.01, "trade_date": "2026-12-14", "unit": ""}, {"symbol": "^VIX", "name": "恐慌指数 VIX", "group": "美股", "price": 23.32, "change": -1.29, "change_pct": -5.24, "trade_date": "2026-12-15", "unit": ""}, {"symbol": "^HSI", "name": "恒生指数", "group": "亚太", "price": 22126.36, "change": -206.01, "change_pct": -0.92, "trade_date": "2026-12-15", "unit": ""}, {"symbol": "000001.SS", "name": "上证指数", "group": "亚太", "price": 3627.56, "change": -5.02, "change_pct": -0.14, "trade_date": "2026-12-15", "unit": ""}, {"symbol": "399001.SZ", "name": "深证成指", "group": "亚太", "price": 10771.87, "change": 22.99, "change_pct": 0.21, "trade_date": "2026-12-15", "unit": ""}, {"symbol": "^N225", "name": "日经 225", "group": "亚太", "price": 58198.21, "change": -485.35, "change_pct": -0.83, "trade_date": "2026-12-15", "unit": ""}, {"symbol": "^FTSE", "name": "英国富时 100", "group": "欧洲", "price": 10672.57, "change": -85.13, "change_pct": -0.79, "trade_date": "2026-12-15", "unit": ""}, {"symbol": "^GDAXI", "name": "德国 DAX", "group": "欧洲", "price": 25205.65, "change": -152.67, "change_pct": -0.6, "trade_date": "2026-12-15", "unit": ""}, {"symbol": "GC=F", "name": "COMEX 黄金", "group": "大宗商品", "price": 3729.0, "change": 39.4, "change_pct": 1.07, "trade_date": "2026-12-15", "unit": "USD/oz"}, {"symbol": "SI=F", "name": "COMEX 白银", "group": "大宗商品", "price": 43.23, "change": 1.5, "change_pct": 3.59, "trade_date": "2026-12-15", "unit": "USD/oz"}, {"symbol": "CL=F", "name": "WTI 原油", "group": "大宗商品", "price": 77.01, "change": -0.51, "change_pct": -0.66, "trade_date": "2026-12-15", "unit": "USD/bbl"}, {"symbol": "BZ=F", "name": "布伦特原油", "group": "大宗商品", "price": 82.59, "change": -2.19, "change_pct": -2.58, "trade_date": "2026-12-15", "unit": "USD/bbl"}, {"symbol": "DX-Y.NYB", "name": "美元指数 DXY", "group": "外汇债市", "price": 106.04, "change": 0.12, "change_pct": 0.11, "trade_date": "2026-12-15", "unit": ""}, {"symbol": "CNY=X", "name": "美元/人民币", "group": "外汇债市", "price": 6.6882, "change": 0.0101, "change_pct": 0.15, "trade_date": "2026-12-15", "unit": ""}, {"symbol": "JPY=X", "name": "美元/日元", "group": "外汇债市", "price": 162.0, "change": 0.59, "change_pct": 0.37, "trade_date": "2026-12-15", "unit": ""}, {"symbol": "^TNX", "name": "10年期美债收益率", "group": "外汇债市", "price": 4.86, "change": -0.02, "change_pct": -0.49, "trade_date": "2026-12-14", "unit": "%"}, {"symbol": "BTC-USD", "name": "比特币 (BTC)", "group": "加密", "price": 45645.11, "change": -51.53, "change_pct": -0.11, "trade_date": "2026-12-15", "unit": "USD"}, {"symbol": "ETH-USD", "name": "以太坊 (ETH)", "group": "加密", "price": 1395.04, "change": 11.6, "change_pct": 0.84, "trade_date": "2026-12-15", "unit": "USD"}], "earthquakes": [{"magnitude": 5.3, "place": "52 km ENE of Ossora, Russia", "depth_km": 10.0, "tsunami_alert": false, "time_bjt": "12-15 14:21", "link": "https://earthquake.usgs.gov/earthquakes/eventpage/us7000u6a3"}, {"magnitude": 5.2, "place": "103 km SE of Vilyuchinsk, Russia", "depth_km": 47.5, "tsunami_alert": false, "time_bjt": "12-14 22:53", "link": "https://earthquake.usgs.gov/earthquakes/eventpage/us7000u64g"}, {"magnitude": 4.9, "place": "3 km WNW of Nuing, Philippines", "depth_km": 53.6, "tsunami_alert": false, "time_bjt": "12-15 21:11", "link": "https://earthquake.usgs.gov/earthquakes/eventpage/us7000u6br"}, {"magnitude": 4.8, "place": "48 km E of Ossora, Russia", "depth_km": 27.7, "tsunami_alert": false, "time_bjt": "12-15 16:08", "link": "https://earthquake.usgs.gov/earthquakes/eventpage/us7000u6ac"}, {"magnitude": 4.8, "place": "68 km E of Ossora, Russia", "depth_km": 10.0, "tsunami_alert": false, "time_bjt": "12-15 10:54", "link": "https://earthquake.usgs.gov/earthquakes/eventpage/us7000u699"}, {"magnitude": 4.8, "place": "Mid-Indian Ridge", "depth_km": 10.0, "tsunami_alert": false, "time_bjt": "12-15 05:03", "link": "https://earthquake.usgs.gov/earthquakes/eventpage/us7000u66z"}, {"magnitude": 4.7, "place": "125 km WNW of Ternate, Indonesia", "depth_km": 39.5, "tsunami_alert": false, "time_bjt": "12-15 13:15", "link": "https://earthquake.usgs.gov/earthquakes/eventpage/us7000u69t"}, {"magnitude": 4.7, "place": "14 km W of Sarangani, Philippines", "depth_km": 77.8, "tsunami_alert": false, "time_bjt": "12-15 10:25", "link": "https://earthquake.usgs.gov/earthquakes/eventpage/us7000u694"}, {"magnitude": 4.7, "place": "161 km ESE of Taira, Japan", "depth_km": 10.0, "tsunami_alert": false, "time_bjt": "12-15 10:19", "link": "https://earthquake.usgs.gov/earthquakes/eventpage/us7000u693"}, {"magnitude": 4.6, "place": "97 km WSW of Abra Pampa, Argentina", "depth_km": 235.3, "tsunami_alert": false, "time_bjt": "12-15 14:43", "link": "https://earthquake.usgs.gov/earthquakes/eventpage/us7000u6a6"}, {"magnitude": 4.6, "place": "271 km ESE of Attu Station, Alaska", "depth_km": 10.0, "tsunami_alert": false, "time_bjt": "12-15 05:54", "link": "https://earthquake.usgs.gov/earthquakes/eventpage/us7000u67d"}, {"magnitude": 4.6, "place": "Mariana Islands region", "depth_km": 62.4, "tsunami_alert": false, "time_bjt": "12-15 00:20", "link": "https://earthquake.usgs.gov/earthquakes/eventpage/us7000u64m"}, {"magnitude": 4.5, "place": "292 km E of Levuka, Fiji", "depth_km": 576.1, "tsunami_alert": false, "time_bjt": "12-15 07:16", "link": "https://earthquake.usgs.gov/earthquakes/eventpage/us7000u67r"}, {"magnitude": 4.5, "place": "east of the Kuril Islands", "depth_km": 10.0, "tsunami_alert": false, "time_bjt": "12-15 04:42", "link": "https://earthquake.usgs.gov/earthquakes/eventpage/us7000u66t"}], "raw_wire": [{"cat": "world", "cat_label": "🔴 国际", "source": "NYT World", "title": "G20 Live Updates: World Leaders to Focus on Energy Security and A.I.", "summary": "Some officials at the summit have expressed concerns about the conflict in the Middle East and its effect on fuel prices. President Trump is set to end the two-day event by dining with President Xi Jinping of China.", "link": "https://www.nytimes.com/live/2026/12/15/us/trump-g20-summit", "time": "12-15 21:25", "ts": 1797341138.0}, {"cat": "world", "cat_label": "🔴 国际", "source": "DW 德国之声", "title": "India-EU trade deal: The real test begins for Indian firms", "summary": "Indian Prime Minister Narendra Modi is set to sign a historic trade deal with the 27-nation EU that could transform how India and Europe do business. But can Indian businesses seize the opportunity?", "link": "https://www.dw.com/en/india-eu-trade-deal-the-real-test-begins-for-indian-firms/a-80229748?maca=en-rss-en-world-4025-rdf", "time": "12-15 21:22", "ts": 1797340920.0}, {"cat": "world", "cat_label": "🔴 国际", "source": "BBC World", "title": "Russia and Ukraine set to hold biggest prisoner swap of the war", "summary": "More than 3,000 people are set to be exchanged in the swap on Tuesday and Wednesday, which was agreed in Abu Dhabi last month.", "link": "https://www.bbc.co.uk/news/articles/cm4gn138dl9wo?at_medium=RSS&at_campaign=rss", "time": "12-15 21:18", "ts": 1797340712.0}, {"cat": "world", "cat_label": "🔴 国际", "source": "DW 德国之声", "title": "International Criminal Court receives EU's Sakharov Prize", "summary": "The European Parliament has presented the award to this year's winner of its Sakharov Prize for freedom of thought. The International Criminal Court, under fire from the Trump administration, is the 2026 winner.", "link": "https://www.dw.com/en/international-criminal-court-receives-eu-s-sakharov-prize/a-80229812?maca=en-rss-en-world-4025-rdf", "time": "12-15 21:14", "ts": 1797340440.0}, {"cat": "world", "cat_label": "🔴 国际", "source": "NYT World", "title": "Cuban Agriculture Collapses as U.S. Sanctions Cripple Farms", "summary": "More than half a century of central planning left Cuba’s agriculture sector fragile. U.S. sanctions, and now an oil blockade, have collapsed food production to a wartime scale.", "link": "https://www.nytimes.com/2026/12/15/world/americas/cuba-agriculture-farming-us-sanctions.html", "time": "12-15 20:39", "ts": 1797338376.0}, {"cat": "world", "cat_label": "🔴 国际", "source": "NPR World", "title": "G20 begins with notable absences. And, teen to be charged as adult in Liang killing", "summary": "Trump barred South Africa's President Cyril Ramaphosa from the summit after a dispute over race politics. And, a 17-year-old is facing second-degree murder charges for the fatal attack of Liang Jiecai.", "link": "https://www.npr.org/2026/12/15/g-s1-159259/up-first-newsletter-g20-james-comey-ten-commandments-liang-jiecai", "time": "12-15 20:31", "ts": 1797337861.0}, {"cat": "world", "cat_label": "🔴 国际", "source": "France 24", "title": "Germany's first far-right premier since Nazi era to set up 'remigration' office", "summary": "Germany's ​new far-right state ​premier, Ulrich Siegmund, pledged to press ahead with a ​hardline ‌immigration ⁠agenda in his first ‌parliamentary address in Saxony-Anhalt on ⁠Tuesday.", "link": "https://www.france24.com/en/europe/20261215-germany-s-first-far-right-premier-since-nazi-era-to-set-up-remigration-office", "time": "12-15 20:26", "ts": 1797337591.0}, {"cat": "world", "cat_label": "🔴 国际", "source": "Al Jazeera", "title": "Who is Zineb Bentahila, Morocco’s first ambassador to Israel?", "summary": "Morocco names first ambassador to Israel, deepening ties six years after signing the Abraham Accords.", "link": "https://www.aljazeera.com/news/2026/12/15/who-is-zineb-bentahila-moroccos-first-ambassador-to-israel?traffic_source=rss", "time": "12-15 20:18", "ts": 1797337104.0}, {"cat": "world", "cat_label": "🔴 国际", "source": "BBC World", "title": "UK stance on Ukraine unchanged, Burnham says after Johnson criticism", "summary": "Former PM Boris Johnson has criticised Burnham for saying Britain does not seek \"the strategic defeat of Russia\".", "link": "https://www.bbc.co.uk/news/articles/c6wy4rxn0141o?at_medium=RSS&at_campaign=rss", "time": "12-15 20:17", "ts": 1797337063.0}, {"cat": "world", "cat_label": "🔴 国际", "source": "France 24", "title": "Meta fined €275 million by French watchdog over online advertising practices", "summary": "French regulators on Tuesday fined Meta €275 million for abusing its dominant position in the online advertising sector on social media. The parent company of Facebook and Instagram is accused of discriminatory behaviour in refusing to inc…", "link": "https://www.france24.com/en/business/20261215-meta-fined-275-million-euros-french-watchdog-social-media-advertising-practices", "time": "12-15 20:14", "ts": 1797336896.0}, {"cat": "world", "cat_label": "🔴 国际", "source": "Al Jazeera", "title": "Tunisia court upholds life sentence for Rached Ghannouchi", "summary": "Lawyer claims Ghannouchi’s sentence reflects judicial interference and violates principles of independence and fairness.", "link": "https://www.aljazeera.com/news/2026/12/15/tunisias-court-upholds-life-sentence-for-rached-ghannouchi?traffic_source=rss", "time": "12-15 20:14", "ts": 1797336894.0}, {"cat": "world", "cat_label": "🔴 国际", "source": "Foreign Policy", "title": "Trump Wants a Stronger Government in Baghdad to Counter Iran—But It Could Backfire", "summary": "Stability in Iraq has rested on a federalist system that diffuses power.", "link": "https://foreignpolicy.com/2026/12/15/trump-baghdad-iraq-iran-war-kurds-zaidi/", "time": "12-15 20:00", "ts": 1797336043.0}, {"cat": "world", "cat_label": "🔴 国际", "source": "UN News", "title": "Child homicide rates in Latin America and Caribbean triple global average", "summary": "Homicide rates among children and adolescents in Latin America and the Caribbean are over three times the global average as armed violence shatters young lives across the region, the UN Children’s Fund (UNICEF) said in an alert published o…", "link": "https://news.un.org/feed/view/en/story/2026/12/1169003", "time": "12-15 20:00", "ts": 1797336000.0}, {"cat": "world", "cat_label": "🔴 国际", "source": "Al Jazeera", "title": "Photographer tells stories of children’s realities in Gaza", "summary": "A photographer in Gaza has documented the realities, dreams and wishes of displaced Palestinian children in the Strip.", "link": "https://www.aljazeera.com/video/newsfeed/2026/12/15/photographer-tells-stories-of-childrens-realities-in-gaza?traffic_source=rss", "time": "12-15 19:58", "ts": 1797335896.0}, {"cat": "world", "cat_label": "🔴 国际", "source": "Al Jazeera", "title": "Is the EU able to survive Europe’s rising far-right tide?", "summary": "Centre-right political parties have been collaborating with far-right parties, raising alarm.", "link": "https://www.aljazeera.com/features/2026/12/15/is-the-eu-able-to-survive-europes-rising-far-right-tide?traffic_source=rss", "time": "12-15 19:57", "ts": 1797335868.0}, {"cat": "world", "cat_label": "🔴 国际", "source": "Al Jazeera", "title": "‘Containment dressed up as deal-making’: Trump, Xi set for 4th meet of 2026", "summary": "Regular meetings have kept a trade war at bay, but analysts say the disputes behind it are no closer to being solved.", "link": "https://www.aljazeera.com/news/2026/12/15/trump-and-xi-set-to-meet-for-fourth-time-this-year-is-a-deal-any-closer?traffic_source=rss", "time": "12-15 19:48", "ts": 1797335327.0}, {"cat": "world", "cat_label": "🔴 国际", "source": "Google News World(EN)", "title": "Ukraine, Russia to hold largest-ever prisoner swap over next two days - Reuters", "summary": "Ukraine, Russia to hold largest-ever prisoner swap over next two days Reuters Russia and Ukraine to conduct the biggest prisoner swap of the war CNN Russia and Ukraine Prepare for Biggest Prisoner Exchange Since Start of War Yahoo The bigg…", "link": "https://news.google.com/rss/articles/CBMivAFBVV95cUxQcjdaT0lIQjNYZUVweEVHWHlBMmU4aEdMNmU2RUFORUxfOUFpNHkxX2JfcDVFemNGSDlveGpEMkk0cjhtUS1MUFc3S05hNEpjdnNmMW5XQkF2eHlmUGp6Q0FNRmlaZXVkZlV2c1Z0NUF0RWVHWVNMaHdXanlUQWg4bjl4ZFQ0STJEWTRWNVlzNlFDY2pXd0M1RXRhdmZrbExETHhrekVfNjhTa1lBMm1XTFJSM1hkdkNVRXJ1cQ?oc=5", "time": "12-15 19:39", "ts": 1797334743.0}, {"cat": "world", "cat_label": "🔴 国际", "source": "Al Jazeera", "title": "Who is Israel’s new deputy foreign minister, Devorah Sharifian Bachar?", "summary": "Israel's new Iranian-born deputy foreign minister called for an end to the Islamic Republic in Persian-language media.", "link": "https://www.aljazeera.com/news/2026/12/15/who-is-israels-new-deputy-foreign-minister-devorah-sharifian-bachar?traffic_source=rss", "time": "12-15 19:38", "ts": 1797334728.0}, {"cat": "world", "cat_label": "🔴 国际", "source": "Al Jazeera", "title": "Aden: Between the Houthi threat and political disputes", "summary": "The Yemeni government's main challenge in Aden is not the Houthi expansion but conflicting political projects.", "link": "https://www.aljazeera.com/news-analysis/2026/12/15/aden-between-the-houthi-threat-and-political-disputes?traffic_source=rss", "time": "12-15 19:36", "ts": 1797334596.0}, {"cat": "world", "cat_label": "🔴 国际", "source": "BBC World", "title": "South Africa's top court strikes down rape law in landmark ruling on consent", "summary": "The landmark ruling closes a legal loophole that denied some survivors of sexual violence justice.", "link": "https://www.bbc.co.uk/news/articles/ck792p1rv0xyo?at_medium=RSS&at_campaign=rss", "time": "12-15 19:32", "ts": 1797334372.0}, {"cat": "world", "cat_label": "🔴 国际", "source": "BBC World", "title": "Top court asks for Air India crash report to be submitted confidentially", "summary": "Global standards on aircraft accident investigations require countries to make reports public.", "link": "https://www.bbc.co.uk/news/articles/cm8x0zjr92eeo?at_medium=RSS&at_campaign=rss", "time": "12-15 19:29", "ts": 1797334152.0}, {"cat": "world", "cat_label": "🔴 国际", "source": "Al Jazeera", "title": "Trump hosts G20 summit with a few leaders ‘he doesn’t like’", "summary": "Trump hosts G20 summit with a few leaders ‘he doesn’t like’", "link": "https://www.aljazeera.com/video/newsfeed/2026/12/15/trump-hosts-g20-summit-with-a-few-leaders-he-doesnt?traffic_source=rss", "time": "12-15 19:23", "ts": 1797333839.0}, {"cat": "world", "cat_label": "🔴 国际", "source": "BBC World", "title": "Venezuela pardons more than 1,000 people detained over political protests", "summary": "More than 141 political prisoners were released in the hours after the decree, an advocacy group confirmed.", "link": "https://www.bbc.co.uk/news/articles/cq5y1nxd2jkxo?at_medium=RSS&at_campaign=rss", "time": "12-15 19:21", "ts": 1797333705.0}, {"cat": "world", "cat_label": "🔴 国际", "source": "BBC World", "title": "South Africa's poet laureate Wally Serote dies aged 82", "summary": "Serote, 82, won numerous awards locally and internationally for his work, and also campaigned against apartheid.", "link": "https://www.bbc.co.uk/news/articles/cq8j4z9w13myo?at_medium=RSS&at_campaign=rss", "time": "12-15 19:19", "ts": 1797333546.0}, {"cat": "world", "cat_label": "🔴 国际", "source": "Google News World(EN)", "title": "Social media personality shot dead during livestream from shop in Mexico - CBS News", "summary": "Social media personality shot dead during livestream from shop in Mexico CBS News Social media influencer killed during livestream in Mexico AP News Mexican influencer shot on livestream in latest attack on content creators Reuters Who was…", "link": "https://news.google.com/rss/articles/CBMihgFBVV95cUxQbGFWS0VDT1hGaWRFdTFvaUNHMnVYUkdzQ01jREQzbXRkdENmV0tOQUtVY2EzUnBhUGhLQ0lRM0EzaUhvYURtRnZDTzFmODZIaXIyMDZVMnZ5YkpLVl9RUmZkWGVWOVc2STZsT1pJZWs1OGd5NU5QMlFvM2VZaGNOZlpsT3UtZw?oc=5", "time": "12-15 19:17", "ts": 1797333420.0}, {"cat": "world", "cat_label": "🔴 国际", "source": "Al Jazeera", "title": "India to buy $500bn of US goods under trade deal: How did they get here?", "summary": "After months of tricky negotiations, New Delhi and Washington have reached an interim trade deal.", "link": "https://www.aljazeera.com/features/2026/12/15/india-to-buy-500bn-of-us-goods-under-trade-deal-how-did-they-get-here?traffic_source=rss", "time": "12-15 19:15", "ts": 1797333333.0}, {"cat": "world", "cat_label": "🔴 国际", "source": "NPR World", "title": "Nvidia partner Super Micro steps up lobbying amid chip smuggling scrutiny", "summary": "As Washington scrutinized the flow of advanced Nvidia AI chips this year, server maker Super Micro dramatically ramped up its D.C. lobbying, hiring top firms to weigh in on export controls.", "link": "https://www.npr.org/2026/12/15/nx-s1-6078557/nvidia-partner-super-micro-steps-up-lobbying-amid-chip-smuggling-scrutiny", "time": "12-15 19:11", "ts": 1797333060.0}, {"cat": "world", "cat_label": "🔴 国际", "source": "Al Jazeera", "title": "Netanyahu mobilises supporters against Israel’s new Eisenkot government", "summary": "Former PM is turning street violence into a weapon against the fragile arithmetic of Israel's new government.", "link": "https://www.aljazeera.com/news/2026/12/15/netanyahu-mobilises-supporters-against-israels-new-eisenkot?traffic_source=rss", "time": "12-15 19:02", "ts": 1797332529.0}, {"cat": "world", "cat_label": "🔴 国际", "source": "BBC World", "title": "Oklahoma town reels after police force quits following violent traffic stop", "summary": "A police officer used a stun gun on a 70-year-old woman, causing a fallout that has led to events being cancelled.", "link": "https://www.bbc.co.uk/news/articles/cm5y15nqgyx4o?at_medium=RSS&at_campaign=rss", "time": "12-15 19:00", "ts": 1797332417.0}, {"cat": "world", "cat_label": "🔴 国际", "source": "France 24", "title": "Indonesia plagued by invisible toxic cocktail of microplastics", "summary": "Indonesians ingest an average of 15 grams of microplastics every month, according to a Cornell University study. That’s more than in any other country. Invisible to the naked eye, these particles are everywhere: in the air, in water, in fi…", "link": "https://www.france24.com/en/tv-shows/focus/20261215-indonesia-plagued-by-invisible-toxic-cocktail-of-microplastics", "time": "12-15 18:49", "ts": 1797331782.0}, {"cat": "world", "cat_label": "🔴 国际", "source": "BBC World", "title": "Trump says 'it takes two to tango' to end war in Ukraine after Putin addresses G20", "summary": "The US president was pushing back against criticism from European leaders of Russian President Vladimir Putin at the G20 summit in Miami.", "link": "https://www.bbc.co.uk/news/articles/c5y4jzjxy7wko?at_medium=RSS&at_campaign=rss", "time": "12-15 18:24", "ts": 1797330292.0}, {"cat": "world", "cat_label": "🔴 国际", "source": "NPR World", "title": "Putin tells the G20 in a video address that Russia is open to peace with Ukraine", "summary": "Putin's rare video address at the Group of 20 summit and the outcry from European leaders highlighted the Russian leader's defiance of international pressure to halt the fighting in Ukraine.", "link": "https://www.npr.org/2026/12/15/nx-s1-6079629/putin-g20-ukraine", "time": "12-15 18:16", "ts": 1797329780.0}, {"cat": "world", "cat_label": "🔴 国际", "source": "Google News World(EN)", "title": "Putin tells the G20 in a video address that Russia is open to peace with Ukraine - NPR", "summary": "Putin tells the G20 in a video address that Russia is open to peace with Ukraine NPR Putin Joined the G20 by Video. Then His Phantom Haunted the Summit. The New York Times Putin faces European ire at G20, Judge orders FEMA to remove immigr…", "link": "https://news.google.com/rss/articles/CBMib0FVX3lxTE5LUUd2dEY5Y2VTR3lLN0FZMW84LUl0SzVDY1VYVE1kZF9YZEFoQUdkVHdabWhEUmtIR2JCYzVPZGwzaFNDaUFiVC1ub0RCejZwZ1dKR3JCcjVmNVZBUGZqTkYyNVRjSHlHbVBjYmxEMA?oc=5", "time": "12-15 18:16", "ts": 1797329780.0}, {"cat": "world", "cat_label": "🔴 国际", "source": "NYT World", "title": "Hunger (and Opportunity) in Cuba as U.S. Squeezes Economy", "summary": "Hunger is rising across Cuba as Washington’s nearly year-long fuel blockade makes it harder to find and afford food. As Cuba opens its private sector and imports more food from the U.S., a divide is emerging between ordinary Cubans and a n…", "link": "https://www.nytimes.com/video/world/americas/100000011294935/cuba-food-trump-oil-blockade.html", "time": "12-15 18:09", "ts": 1797329396.0}, {"cat": "world", "cat_label": "🔴 国际", "source": "Google News World(EN)", "title": "How Gadi Eisenkot Navigated Intrigue and Deception to Become Israel’s Prime Minister - The New York Times", "summary": "How Gadi Eisenkot Navigated Intrigue and Deception to Become Israel’s Prime Minister The New York Times Netanyahu says 'We've only just begun' after protest ends in violence Reuters Israel’s new government moves quickly to repair its image…", "link": "https://news.google.com/rss/articles/CBMikAFBVV95cUxPSmRwbEh4b2NDZVc3a2NDMDdhbDlNRzZ3dDFXdlh3NTBJQUJGc1BlSDNKbVVFVGtjMzZxaXJjY0tUcWxQOUxUU3ZZblhEWGVWa1lBRnBZdDBWQ09QY1ktT1BYNDZzRENaMUN6ajl5bDNFNl80bUViWVhKR2lUNW12cFl6d3B1VDhEeTh4SEczbE4?oc=5", "time": "12-15 18:02", "ts": 1797328944.0}, {"cat": "world", "cat_label": "🔴 国际", "source": "NYT World", "title": "How Gadi Eisenkot Navigated Intrigue and Deception to Become Israel’s Prime Minister", "summary": "Even Gadi Eisenkot thought the odds were against him after a disappointing election result. The former military chief overcame repeated hurdles to oust Benjamin Netanyahu.", "link": "https://www.nytimes.com/2026/12/15/world/middleeast/israel-eisenkot-prime-minister.html", "time": "12-15 18:02", "ts": 1797328943.0}, {"cat": "world", "cat_label": "🔴 国际", "source": "NYT World", "title": "A.I. Booked Every Aspect of My Trip to Puerto Rico. Here’s How It Went.", "summary": "Travel companies are pouring hundreds of millions of dollars into A.I. booking platforms. But can the agents overcome CAPTCHA requests and liability waivers?", "link": "https://www.nytimes.com/2026/12/15/travel/ai-booking.html", "time": "12-15 18:00", "ts": 1797328852.0}, {"cat": "world", "cat_label": "🔴 国际", "source": "France 24", "title": "Serbian explosives factory blast threatens Europe's tight TNT supply", "summary": "Massive blasts at an explosives factory near Belgrade on Saturday killed 14 people and destroyed hundreds of homes. The cause of the explosions is still unknown but officials warn that the disaster risks putting pressure on an already tigh…", "link": "https://www.france24.com/en/europe/20261215-serbian-explosives-plant-blast-threatens-already-tight-european-tnt-supply", "time": "12-15 17:46", "ts": 1797328012.0}, {"cat": "world", "cat_label": "🔴 国际", "source": "NPR World", "title": "Cyberattack leaves shelves empty and halts online shopping at Australia's Woolworths grocery stores", "summary": "Australian shoppers are dealing with empty shelves at some Woolworths stores after cyberattacks exposed customer data and disrupted logistics. The company's effort to contain the data breach has forced it to halt online shopping, disrupted…", "link": "https://www.npr.org/2026/12/15/nx-s1-6079614/cyberattack-leaves-shelves-empty-australian-store", "time": "12-15 17:30", "ts": 1797327015.0}, {"cat": "world", "cat_label": "🔴 国际", "source": "Google News World(EN)", "title": "PODCAST: Israel October 7 inquiry, G20, AI hacks hit US agencies (Updated) - Reuters", "summary": "PODCAST: Israel October 7 inquiry, G20, AI hacks hit US agencies (Updated) Reuters Israel Starts Oct. 7 Inquiry, Including Into Netanyahu’s Actions Before The New York Times Knesset speaker, top judge discuss need for ‘broad public trust’…", "link": "https://news.google.com/rss/articles/CBMipAFBVV95cUxOdDF6WHlWbkRjWU9jWXFBMngwckdjeXNQUUFISGhSLXBrNnJaTHRFLURtS1ZfQWFxc0sxSjNlaVpISkZDSXFVSzEyY3FwUXhldmtacl96Wm96VzhyS0VxNi14MEZxVWViNHl2Z3B6WURiTVFHWUM1YVhzU2h3YUE4N2FDRFctT3ZKcFQwX2RZR3A1clR4OFVhVlNpV1JlTjEwS0RoSA?oc=5", "time": "12-15 17:28", "ts": 1797326932.0}, {"cat": "asia_china", "cat_label": "🇨🇳 中国亚太", "source": "SCMP 南华早报", "title": "Hong Kong marine policeman gets 6 months in jail for repeated assaults on helper", "summary": "A Hong Kong court has sentenced a marine policeman to six months in prison on 12 assault charges for repeatedly attacking his family’s domestic helper, who secretly filmed the violence and escaped to seek help from a cleaner. Lai Hok-ning,…", "link": "https://www.scmp.com/news/hong-kong/law-and-crime/article/3378209/hong-kong-marine-policeman-gets-6-months-jail-repeated-assaults-helper", "time": "12-15 21:30", "ts": 1797341410.0}, {"cat": "asia_china", "cat_label": "🇨🇳 中国亚太", "source": "SCMP 南华早报", "title": "Hong Kong to ring in 2027 with dancing robots, record fireworks countdown", "summary": "Hong Kong will usher in 2027 with a debut countdown performance by dancing robots and its longest fireworks display yet: a 15-minute show over Victoria Harbour. At midnight on December 31, more than 50,000 fireworks will launch from 23 ves…", "link": "https://www.scmp.com/news/hong-kong/society/article/3378206/hong-kong-ring-2027-dancing-robots-record-fireworks-countdown", "time": "12-15 21:06", "ts": 1797339973.0}, {"cat": "asia_china", "cat_label": "🇨🇳 中国亚太", "source": "SCMP 南华早报", "title": "Chinese student claims to have ‘completely solved’ key physical AI problem", "summary": "A Chinese doctoral student’s claim to have “completely solved” the problem of how to develop an alternative AI architecture has sparked worldwide excitement and scepticism – and even drawn a response from the framework’s creator, Turing Aw…", "link": "https://www.scmp.com/tech/tech-trends/article/3378200/chinese-student-claims-have-completely-solved-key-physical-ai-problem", "time": "12-15 21:00", "ts": 1797339610.0}, {"cat": "asia_china", "cat_label": "🇨🇳 中国亚太", "source": "SCMP 南华早报", "title": "Pope Leo decries dangers of AI warfare, outer space militarisation", "summary": "Pope Leo warned on Tuesday of the risks posed by the military use of artificial intelligence, particularly when it comes to nuclear weapons, and urged against the militarisation of outer space. AI tools used to identify targets can signifi…", "link": "https://www.scmp.com/news/world/europe/article/3378203/pope-leo-decries-dangers-ai-warfare-outer-space-militarisation", "time": "12-15 20:55", "ts": 1797339346.0}, {"cat": "asia_china", "cat_label": "🇨🇳 中国亚太", "source": "SCMP 南华早报", "title": "Cathay Pacific launches first direct boarding from new lounge at New York’s JFK airport", "summary": "Hong Kong flag carrier Cathay Pacific Airways has introduced its first-ever direct boarding service for premium passengers in New York, after opening its lounge at the newly developed Terminal 6 of John F. Kennedy International Airport. Lo…", "link": "https://www.scmp.com/news/hong-kong/transport/article/3378202/cathay-pacific-launches-first-direct-boarding-new-lounge-new-yorks-jfk-airport", "time": "12-15 20:48", "ts": 1797338935.0}, {"cat": "asia_china", "cat_label": "🇨🇳 中国亚太", "source": "SCMP 南华早报", "title": "From a rapper to US lawmakers, anti-Chinese rhetoric often ignores the facts", "summary": "Jacky Liang Jiecai is being mourned worldwide. The 42-year-old Chinese chef was beaten on a New York subway platform and died a week later. Three teenagers have been arrested. Rather than grief, the rapper Azealia Banks offered him contemp…", "link": "https://www.scmp.com/opinion/world-opinion/article/3378106/rapper-us-lawmakers-anti-chinese-rhetoric-often-ignores-facts", "time": "12-15 20:30", "ts": 1797337805.0}, {"cat": "asia_china", "cat_label": "🇨🇳 中国亚太", "source": "SCMP 南华早报", "title": "Hong Kong ends Dubai’s streak to win ‘world’s leading airport’ in 2026 travel awards", "summary": "Hong Kong International Airport (HKIA) has been named the world’s leading airport overall and for customer experience at the World Travel Awards, beating 20 other contenders, including Dubai International Airport, which had held the title…", "link": "https://www.scmp.com/news/hong-kong/hong-kong-economy/article/3378201/hong-kong-ends-dubais-streak-win-worlds-leading-airport-2026-travel-awards", "time": "12-15 20:26", "ts": 1797337576.0}, {"cat": "asia_china", "cat_label": "🇨🇳 中国亚太", "source": "SCMP 南华早报", "title": "How far can Britain’s ‘pragmatic engagement’ with China go before security concerns bite?", "summary": "Britain’s push to improve relations with China in the hope of boosting the economy may be limited by security concerns and trade frictions, analysts have warned. On Monday, President Xi Jinping and Prime Minister Andy Burnham met on the si…", "link": "https://www.scmp.com/news/china/diplomacy/article/3378188/how-far-can-britains-pragmatic-engagement-china-go-security-concerns-bite", "time": "12-15 20:22", "ts": 1797337377.0}, {"cat": "asia_china", "cat_label": "🇨🇳 中国亚太", "source": "SCMP 南华早报", "title": "Ex-teacher cleared of indecent assault sues school for HK$312,000 over sacking", "summary": "A former Hong Kong teacher cleared of indecently assaulting two 17-year-old students is suing his former employer for more than HK$312,000 (US$40,000) in wages and sickness allowance after he was fired for sending a photo of condoms to one…", "link": "https://www.scmp.com/news/hong-kong/education/article/3378196/ex-teacher-cleared-indecent-assault-sues-school-hk312000-over-sacking", "time": "12-15 20:07", "ts": 1797336469.0}, {"cat": "asia_china", "cat_label": "🇨🇳 中国亚太", "source": "CNA 亚洲新闻台", "title": "Manila says talks set with Moscow over Filipino war recruits", "summary": "Hundreds of Southeast Asians have been confirmed to be serving in the Russian army with little understanding of what their duties would entail.", "link": "https://www.channelnewsasia.com/asia/manila-talks-moscow-filipino-war-recruits-6717691", "time": "12-15 20:03", "ts": 1797336212.0}, {"cat": "asia_china", "cat_label": "🇨🇳 中国亚太", "source": "SCMP 南华早报", "title": "China streaks ahead with carrier-capable JL-15 jet trainer while US Navy lags", "summary": "While China was showcasing its first carrier-based JL-15 fighter jet trainer at the country’s premier air show last week, the US Navy’s delayed next-generation training programme has abandoned plans for actual flight-deck take-off and land…", "link": "https://www.scmp.com/news/china/military/article/3378187/china-streaks-ahead-carrier-capable-jl-15-jet-trainer-while-us-navy-lags", "time": "12-15 20:00", "ts": 1797336009.0}, {"cat": "asia_china", "cat_label": "🇨🇳 中国亚太", "source": "SCMP China", "title": "Mexican president’s frugal G20 travel wins praise on Chinese social media", "summary": "Mexican President Claudia Sheinbaum’s economy-class journey from Mexico City to Miami for the Group of 20 (G20) summit has won the hearts of Chinese internet users, following on praise she elicited last month. The Mexican leader also chose…", "link": "https://www.scmp.com/news/china/diplomacy/article/3378189/mexican-presidents-frugal-g20-travel-wins-praise-chinese-social-media", "time": "12-15 19:30", "ts": 1797334207.0}, {"cat": "asia_china", "cat_label": "🇨🇳 中国亚太", "source": "Japan Times", "title": "Crane games in Japan offering groceries and everyday items as prizes", "summary": "The chance to win daily necessities for as little as ¥100 per play has contributed to the popularity of the games.", "link": "https://www.japantimes.co.jp/news/2026/12/15/japan/crane-games-supermarket-prizes/", "time": "12-15 19:03", "ts": 1797332580.0}, {"cat": "asia_china", "cat_label": "🇨🇳 中国亚太", "source": "SCMP China", "title": "Ethiopia emerges as first known overseas operator of China’s Wing Loong-3 drone", "summary": "China’s Wing Loong-3 combat drone appears to have been exported for the first time, with satellite imagery showing two of the aircraft in Ethiopia, marking a milestone for the Chinese military drone industry and underscoring Africa’s impor…", "link": "https://www.scmp.com/news/china/military/article/3378148/ethiopia-emerges-first-known-overseas-operator-chinas-wing-loong-3-drone", "time": "12-15 19:00", "ts": 1797332407.0}, {"cat": "asia_china", "cat_label": "🇨🇳 中国亚太", "source": "Japan Times", "title": "Japan to clarify environmental rules for data centers", "summary": "The ministry plans to clarify in its notice that data center operators are responsible for reducing emissions and pollutants.", "link": "https://www.japantimes.co.jp/news/2026/12/15/japan/environment-ministry-data-center-rules/", "time": "12-15 18:43", "ts": 1797331380.0}, {"cat": "asia_china", "cat_label": "🇨🇳 中国亚太", "source": "Japan Times", "title": "Appeal filed over Hokkaido reporter’s extended detention in Russia", "summary": "The appeal was filed Monday after the court decided on Wednesday last week to extend Yuki Imai's detention until March 13, 2027", "link": "https://www.japantimes.co.jp/news/2026/12/15/japan/hokkaido-reporter-russia-detention-appeal/", "time": "12-15 18:36", "ts": 1797330960.0}, {"cat": "asia_china", "cat_label": "🇨🇳 中国亚太", "source": "Japan Times", "title": "Dollar briefly tops ¥162 in Tokyo", "summary": "The U.S. currency last surpassed ¥162 on July 30. The weak yen at the time prompted the Japanese government and the Bank of Japan to intervene.", "link": "https://www.japantimes.co.jp/business/2026/12/15/economy/us-dollar-tops-162/", "time": "12-15 18:27", "ts": 1797330420.0}, {"cat": "asia_china", "cat_label": "🇨🇳 中国亚太", "source": "SCMP China", "title": "Chinese scientists grow human brain cells on silicon wafers in AI hardware bid", "summary": "Chinese scientists are growing human brain cells on silicon wafers in an effort to build a living computing system for next-generation AI, Science and Technology Daily reported on Monday. The newspaper affiliated with China’s Ministry of S…", "link": "https://www.scmp.com/news/china/science/article/3378177/chinese-scientists-grow-human-brain-cells-silicon-wafers-ai-hardware-bid", "time": "12-15 18:00", "ts": 1797328815.0}, {"cat": "asia_china", "cat_label": "🇨🇳 中国亚太", "source": "CNA 亚洲新闻台", "title": "Thailand to impose US$13.30 entry fee on foreign visitors", "summary": "The move is intended to fund tourism development, strengthen the competitiveness of Thailand’s tourism industry as well as provide insurance coverage for foreign tourists during their stay in the country.", "link": "https://www.channelnewsasia.com/asia/thailand-tourism-levy-450-baht-foreign-visitors-6717321", "time": "12-15 17:33", "ts": 1797327188.0}, {"cat": "asia_china", "cat_label": "🇨🇳 中国亚太", "source": "SCMP China", "title": "Xi mingles with Google, Palantir and OpenAI chiefs at Trump’s Mar-a-Lago G20 banquet", "summary": "World leaders attending the Group of 20 summit and tech titans were treated to a candlelit dinner featuring American seafood, fillet of beef and an apple-themed dessert at US President Donald Trump’s Mar-a-Lago resort on Monday. The dinner…", "link": "https://www.scmp.com/news/china/diplomacy/article/3378156/xi-mingles-witkoff-altman-and-pichai-trumps-mar-lago-g20-banquet", "time": "12-15 17:30", "ts": 1797327008.0}, {"cat": "asia_china", "cat_label": "🇨🇳 中国亚太", "source": "SCMP China", "title": "From Doral to Mar-a-Lago, Trump’s Florida resorts are now a hub for global diplomacy", "summary": "Against the palm-lined fairways of South Florida, US President Donald Trump’s sprawling private estates provided the backdrop for a Group of 20 summit clouded by trade tensions, energy security and the wars in Iran and Ukraine. The gatheri…", "link": "https://www.scmp.com/news/china/diplomacy/article/3378094/doral-mar-lago-trumps-florida-resorts-are-now-hub-global-diplomacy", "time": "12-15 17:00", "ts": 1797325207.0}, {"cat": "asia_china", "cat_label": "🇨🇳 中国亚太", "source": "BBC Asia", "title": "What's at stake as Trump and Xi meet for the fourth time this year?", "summary": "Their relationship faces several hurdles as they prepare to meet for the fourth and final time this year.", "link": "https://www.bbc.co.uk/news/articles/c6y80zv435k3o?at_medium=RSS&at_campaign=rss", "time": "12-15 16:47", "ts": 1797324472.0}, {"cat": "asia_china", "cat_label": "🇨🇳 中国亚太", "source": "SCMP China", "title": "G20 summit day 1 highlights: Xi-Takachi handshake, Jensen Huang skips dinner, and more", "summary": "Catch up on our coverage on the opening day of the 2026 G20 summit in Miami. If you would like to see more of our reporting, please consider subscribing. 1. Amid China-Japan tensions, Xi and Takaichi shake hands at G20 summit Japanese Prim…", "link": "https://www.scmp.com/news/china/diplomacy/article/3378142/g20-summit-day-1-highlights-xi-takachi-handshake-jensen-huang-skips-dinner-and-more", "time": "12-15 16:45", "ts": 1797324306.0}, {"cat": "asia_china", "cat_label": "🇨🇳 中国亚太", "source": "CNA 亚洲新闻台", "title": "China premier set for royal invite on UK visit, Burnham says", "summary": "", "link": "https://www.channelnewsasia.com/east-asia/china-li-qiang-britain-king-charles-royal-invite-6716301", "time": "12-15 16:33", "ts": 1797323580.0}, {"cat": "asia_china", "cat_label": "🇨🇳 中国亚太", "source": "Japan Times", "title": "Japan revises skilled foreign worker programs to tackle labor shortages", "summary": "The changes cover seven sectors that are particularly in need of workers, such as nursing, hospital catering and construction.", "link": "https://www.japantimes.co.jp/news/2026/12/15/japan/skilled-workers-revisions/", "time": "12-15 16:26", "ts": 1797323160.0}, {"cat": "asia_china", "cat_label": "🇨🇳 中国亚太", "source": "Japan Times", "title": "Japan plans cap on fees claimed by furusato nōzei hometown tax donation websites", "summary": "Fees paid by local governments to portal websites in fiscal 2025 totaled ¥149 billion, accounting for 11.5% of the value of donations.", "link": "https://www.japantimes.co.jp/news/2026/12/15/japan/society/furusato-nzei-websites-fees-cut/", "time": "12-15 16:02", "ts": 1797321720.0}, {"cat": "asia_china", "cat_label": "🇨🇳 中国亚太", "source": "BBC Asia", "title": "Hope and anguish as Indian miners remain trapped since Sunday", "summary": "More than 50 miners are trapped underground after a coal mine explosion in West Bengal state on Sunday.", "link": "https://www.bbc.co.uk/news/articles/cm2klej1zw49o?at_medium=RSS&at_campaign=rss", "time": "12-15 15:53", "ts": 1797321221.0}, {"cat": "asia_china", "cat_label": "🇨🇳 中国亚太", "source": "SCMP China", "title": "Chinese rescuers relocate 7,500 as Gansu quake exposes fragile state of rural housing", "summary": "Online commenters in China have paid tribute to victims of Monday’s Gansu earthquake, while expressing surprise at the housing conditions of residents in the disaster zone. Rescuers largely wrapped up search operations and relocated more t…", "link": "https://www.scmp.com/news/china/politics/article/3378136/chinese-rescuers-relocate-7500-after-gansu-quake-fragile-rural-housing-draws-attention", "time": "12-15 15:23", "ts": 1797319439.0}, {"cat": "finance", "cat_label": "📈 财经商业", "source": "BBC Business", "title": "UK electric vehicle sales target to be cut by government", "summary": "New petrol or diesel cars are due to be phased out by 2030 and by 2035 all new cars must be zero emission.", "link": "https://www.bbc.co.uk/news/articles/ckn90ww23xg9o?at_medium=RSS&at_campaign=rss", "time": "12-15 21:31", "ts": 1797341511.0}, {"cat": "finance", "cat_label": "📈 财经商业", "source": "MarketWatch", "title": "‘We’ll never run out of money’: My husband and I are retired with $3 million. Why do I feel guilty about our success?", "summary": "“My career was in finance, so I am savvier than many about money.”", "link": "https://www.marketwatch.com/story/well-never-run-out-of-money-my-husband-and-i-are-retired-with-3-million-why-do-i-feel-guilty-about-our-success-80faf790?mod=mw_rss_topstories", "time": "12-15 21:30", "ts": 1797341400.0}, {"cat": "finance", "cat_label": "📈 财经商业", "source": "MarketWatch", "title": "Warren Buffett left 99% of his estate to charity, but that’s not the most surprising part", "summary": "The final tally of his estate reads much like his investment decisions.", "link": "https://www.marketwatch.com/story/warren-buffett-left-99-of-his-estate-to-charity-but-thats-not-the-most-surprising-part-2a0eff6b?mod=mw_rss_topstories", "time": "12-15 21:30", "ts": 1797341400.0}, {"cat": "finance", "cat_label": "📈 财经商业", "source": "FT World", "title": "BP pledges to cut costs and borrowing under strategy overhaul", "summary": "Meg O’Neill unveils ‘lasting’ performance plan at capital markets day in New York", "link": "https://www.ft.com/content/37fa2e9c-9074-439f-bc87-785448890f1d?syn-25a6b1a6=1", "time": "12-15 21:07", "ts": 1797340059.0}, {"cat": "finance", "cat_label": "📈 财经商业", "source": "BBC Business", "title": "Sainsbury's hit by data breach as spate of cyber incidents continues", "summary": "Names, phone numbers, email and home addresses are thought to have been infiltrated by criminals targeting its Food to Order website.", "link": "https://www.bbc.co.uk/news/articles/c6wy94d84533o?at_medium=RSS&at_campaign=rss", "time": "12-15 21:07", "ts": 1797340043.0}, {"cat": "finance", "cat_label": "📈 财经商业", "source": "Google News Business(EN)", "title": "Two planes collide on JFK airport tarmac, minor injuries reported - NBC News", "summary": "Two planes collide on JFK airport tarmac, minor injuries reported NBC News Three people injured after planes clip tails at JFK airport in New York BBC At Least 3 Injured in Plane Collision at J.F.K. The New York Times Two Passenger Jets Co…", "link": "https://news.google.com/rss/articles/CBMitwFBVV95cUxNd0tva3I1Y0RwcFRJSlRUTzNBNHF3YmZSeExReGdjTTVJNFF2OXAzekZ5TkxWMmVFX3lXZkU1b2JHdmNiekpSVzVBSVVkYzMzUmVhWlNUZ3pMTjl5ZThIX1RoQXhDZS1DMzlybDVGS2ptNmYzNlU1YXJIMzYwaWVIOFA0cEJwWFpiZWVOUURwd014Qi1ybmV2NlNDeXhOR3A1TlpORzE5cmpCdElsbW5BdlJDdEJCTVU?oc=5", "time": "12-15 21:04", "ts": 1797339873.0}, {"cat": "finance", "cat_label": "📈 财经商业", "source": "CNBC Top News", "title": "Stock futures are higher as investors await wholesale inflation report: Live updates", "summary": "Stocks are coming off a losing session, with the Dow Industrials falling almost 500 points on Monday.", "link": "https://www.cnbc.com/2026/12/14/stock-market-today-live-updates.html", "time": "12-15 20:59", "ts": 1797339571.0}, {"cat": "finance", "cat_label": "📈 财经商业", "source": "CNBC Top News", "title": "Higher gift prices loom over holiday shopping, but few shoppers plan to spend more, CNBC survey finds", "summary": "A CNBC poll found 71% of registered voters saw or expected higher holiday gift prices. Among those planning to spend more, 46% cited higher costs as the reason.", "link": "https://www.cnbc.com/2026/12/15/holiday-shopping-gift-prices-survey-2026.html", "time": "12-15 20:58", "ts": 1797339522.0}, {"cat": "finance", "cat_label": "📈 财经商业", "source": "CNBC Top News", "title": "Australian central bank sells almost half its gold reserves as U.S. dollar strength weighs", "summary": "It marks the Reserve Bank of Australia’s first gold divestment in almost 30 years.", "link": "https://www.cnbc.com/2026/12/15/australia-central-bank-gold-sale.html", "time": "12-15 20:45", "ts": 1797338708.0}, {"cat": "finance", "cat_label": "📈 财经商业", "source": "CNBC Top News", "title": "Oracle earnings beat the Street. What analysts are saying", "summary": "Oracle topped Wall Street’s fiscal second-quarter earnings and revenue estimates as cloud sales surged, but analysts differed on whether the stock’s sell-off offers a buying opportunity.", "link": "https://www.cnbc.com/2026/12/15/oracle-earnings-beat-estimates-analyst-price-targets.html", "time": "12-15 20:45", "ts": 1797338705.0}, {"cat": "finance", "cat_label": "📈 财经商业", "source": "Google News Business(EN)", "title": "Stock futures are higher as investors await wholesale inflation report: Live updates - CNBC", "summary": "Stock futures are higher as investors await wholesale inflation report: Live updates CNBC Is Oracle’s Good News Enough to Bolster the A.I. Rally? The New York Times Stock market today: Dow, S&P 500, Nasdaq futures gain as Oracle stock rise…", "link": "https://news.google.com/rss/articles/CBMid0FVX3lxTE5YdEpCT1U1YzFIa01CNkcyNXROQkVkV21tb2lxMTBOUkM0a3JBUWlzMHhxazZaYjRpREhWSnJKdWtzcEVEcFVyZ2VNckI5NEhxXzVwU2JGY09tVWtuMEZKZ0k2UTg5cVVJQ0szeEFoc3dkZzhBVmVz0gF8QVVfeXFMTkp5emMyQmpXaHdqemxBY1FRNjFnNmlsT0JVaDUyWWVQWWRySE5jTTJWb1E1RkI4WmZxX2h0VWVtYm4zRmxsemtKTWFzbkhXbTQzMTNxZ3AzT0NHZ3hldXl3azB5RTZ5bmVNaGg1LXg3NTNCd3hyTHNFYy1sZQ?oc=5", "time": "12-15 20:39", "ts": 1797338392.0}, {"cat": "finance", "cat_label": "📈 财经商业", "source": "MarketWatch", "title": "Pfizer spent $80 billion to find its next blockbuster. Its outlook for 2027 shows why.", "summary": "The drug company expects lower-than-expected sales next year as it grapples with top-selling therapies losing patent protection.", "link": "https://www.marketwatch.com/story/pfizer-spent-80-billion-to-find-its-next-blockbuster-its-outlook-for-2027-shows-why-8451bb71?mod=mw_rss_topstories", "time": "12-15 20:34", "ts": 1797338040.0}, {"cat": "finance", "cat_label": "📈 财经商业", "source": "MarketWatch", "title": "Stocks are in correction. A recession signal is close.", "summary": "The rebound for stocks is on a slippery slope, plus Oracle results, why the Fed will look past cheaper oil and more.", "link": "https://www.marketwatch.com/story/stocks-are-in-correction-a-recession-signal-is-close-138362f9?mod=mw_rss_topstories", "time": "12-15 20:31", "ts": 1797337860.0}, {"cat": "finance", "cat_label": "📈 财经商业", "source": "MarketWatch", "title": "Gold and bitcoin buckled in 2026 as bond yields rose. Here is how the ‘store of value’ debate is shifting.", "summary": "Purchasing power has been a dominant economic theme, and gold and bitcoin both failed to preserve it in 2026.", "link": "https://www.marketwatch.com/story/gold-and-bitcoin-buckled-in-2026-as-bond-yields-rose-here-is-how-the-store-of-value-debate-is-shifting-291c9e52?mod=mw_rss_topstories", "time": "12-15 20:30", "ts": 1797337800.0}, {"cat": "finance", "cat_label": "📈 财经商业", "source": "MarketWatch", "title": "Stock-market selloff is nearing a critical breaking point, as analysts see few signs of imminent rebound ahead", "summary": "The latest bout of weakness in the U.S. stock market Monday pushed major indexes like the S&P 500 and the Nasdaq Composite past a critical, make-or-break threshold.", "link": "https://www.marketwatch.com/story/stock-market-selloff-is-nearing-a-critical-breaking-point-as-analysts-see-few-signs-of-imminent-rebound-ahead-b7e7ef52?mod=mw_rss_topstories", "time": "12-15 20:30", "ts": 1797337800.0}, {"cat": "finance", "cat_label": "📈 财经商业", "source": "CNBC Top News", "title": "Santoli: How the stock market lost its mojo instead of getting a normal year-end bid", "summary": "Why everything in the stock market eventually ends up in a boring place... and inevitably so will AI.", "link": "https://www.cnbc.com/2026/12/15/santoli-how-stock-market-lost-mojo.html", "time": "12-15 20:24", "ts": 1797337483.0}, {"cat": "finance", "cat_label": "📈 财经商业", "source": "MarketWatch", "title": "Nvidia reportedly gives Amazon extra time to pay billions for AI chips — testing the AI boom", "summary": "The chip giant gave Amazon 364 days to pay for deliveries of its graphics processing units, according to a published report.", "link": "https://www.marketwatch.com/story/nvidia-reportedly-gives-amazon-extra-time-to-pay-billions-for-ai-chips-testing-the-ai-boom-0b94a813?mod=mw_rss_topstories", "time": "12-15 20:18", "ts": 1797337080.0}, {"cat": "finance", "cat_label": "📈 财经商业", "source": "CNBC Top News", "title": "Pfizer unveils soft 2027 forecast, expecting $5 billion hit from patent expirations", "summary": "The company specifically cited a $5 billion year-over-year revenue hit next year from the loss of exclusivity of certain older products.", "link": "https://www.cnbc.com/2026/12/15/pfizer-2027-earnings-guidance.html", "time": "12-15 20:13", "ts": 1797336823.0}, {"cat": "finance", "cat_label": "📈 财经商业", "source": "Google News Business(EN)", "title": "Pfizer unveils soft 2027 forecast, expecting $5 billion hit from patent expirations - CNBC", "summary": "Pfizer unveils soft 2027 forecast, expecting $5 billion hit from patent expirations CNBC Pfizer’s $5 Billion Patent Headache Will Get Here Before Bets on Obesity Pay Off Barron's Pfizer’s 2027 Outlook Signals a Long Road Back to Growth Blo…", "link": "https://news.google.com/rss/articles/CBMidEFVX3lxTE5VX3g5UDNyS1QyeDB6REtEeG1BRGs5R1FWVlQzU1REWHFJdDkxeXRidmZfZ2J0c2xfQ1dXblQtZmlHZy1FVmZOLUtoeGVRRUhOUHBLX1VoOUdJX2ZQWVR2SjhmUmotNTIwaUFHMU0wYzFCZEtI0gF6QVVfeXFMT2x1TUE0N3RMclJqWmEzckJpNGt0Vjc4YUx6bnM3NmJwb0h3VHYwVERKd2pyYTFPckdOYW5oQW1HVGdRYnlRM3pjTVZSYjFhclVqdjJWV2NVd0ppUEpsaGtmTEdLRU9mWUduREt5SnVXaFdPeVpBNU5nRGc?oc=5", "time": "12-15 20:13", "ts": 1797336823.0}, {"cat": "finance", "cat_label": "📈 财经商业", "source": "BBC Business", "title": "Billionaire Warren Buffett leaves millions for longtime employees", "summary": "The legendary philanthropist's wife gets $100m and each of his three children will inherit $20m - less than 1% of his estimated wealth.", "link": "https://www.bbc.co.uk/news/articles/cmz9dzz9jzzyo?at_medium=RSS&at_campaign=rss", "time": "12-15 20:06", "ts": 1797336401.0}, {"cat": "finance", "cat_label": "📈 财经商业", "source": "FT World", "title": "Whoever masters AI phobia will succeed Trump", "summary": "No one in US politics has yet found a vocabulary to channel the public’s anxieties about the technology", "link": "https://www.ft.com/content/2bc5c5c0-c12e-4c1e-934d-6b792bec5f3c?syn-25a6b1a6=1", "time": "12-15 20:03", "ts": 1797336207.0}, {"cat": "finance", "cat_label": "📈 财经商业", "source": "CNBC Top News", "title": "Apple starts shipping first U.S.-made Mac minis from Houston", "summary": "Apple is starting to ship Mac minis from its Houston factory, after brining some production of the computers to the U.S. early this year.", "link": "https://www.cnbc.com/2026/12/15/apple-starts-shipping-first-us-made-mac-minis-from-houston.html", "time": "12-15 20:00", "ts": 1797336001.0}, {"cat": "finance", "cat_label": "📈 财经商业", "source": "MarketWatch", "title": "Despite the stock-market selloff, fund managers are bullish. And that’s why Bank of America is still bearish.", "summary": "Some 85% of fund managers think the Fed’s done tightening by the end of the first half. If the Fed isn’t, this could spell trouble.", "link": "https://www.marketwatch.com/story/despite-the-stock-market-selloff-fund-managers-are-still-bullish-and-thats-why-bank-of-america-is-still-bearish-eba6f920?mod=mw_rss_topstories", "time": "12-15 19:53", "ts": 1797335580.0}, {"cat": "finance", "cat_label": "📈 财经商业", "source": "BBC Business", "title": "Millions of drivers face possible payment delays after car finance compensation scheme axed", "summary": "An estimated 19 million complaints are affected with the average payout to drivers expected to be around £829 per mis-sold agreement.", "link": "https://www.bbc.co.uk/news/articles/crq5vn2nw4jyo?at_medium=RSS&at_campaign=rss", "time": "12-15 19:52", "ts": 1797335521.0}, {"cat": "finance", "cat_label": "📈 财经商业", "source": "FT World", "title": "IMF to approve fresh funding for Ukraine", "summary": "Fund secures enough pledges from Kyiv’s international partners to proceed with new $1.6bn of loans", "link": "https://www.ft.com/content/3282de62-6bba-4295-81b0-ea9ff4e54ca6?syn-25a6b1a6=1", "time": "12-15 19:49", "ts": 1797335343.0}, {"cat": "finance", "cat_label": "📈 财经商业", "source": "Google News Business(EN)", "title": "Oracle Earnings: AI Spending Continues But is Generating Returns - Barron's", "summary": "Oracle Earnings: AI Spending Continues But is Generating Returns Barron's Oracle Sits on an AI Knife-Edge WSJ Oracle stock jumps after beat on earnings and revenue Yahoo Finance Oracle announces Strong Q2 Results, beating revenue guidance…", "link": "https://news.google.com/rss/articles/CBMieEFVX3lxTE9ERTRxRDdIRXJhUUZGaTd3UUxzc3dTbDBYWkhaNEtDSWtqeVRPd3BDVF9QaHRTd2ZRbHN1NFYyWGJTQ0pSNi1sVWJqMVBoOVRTaml5dWRSbDR4YndRRjVxV0JlemcxNTNQdXlIdko0MUtoc3NVUmdEZA?oc=5", "time": "12-15 19:23", "ts": 1797333780.0}, {"cat": "finance", "cat_label": "📈 财经商业", "source": "MarketWatch", "title": "Europe just cleared Tesla’s assisted-driving software — with a few notable catches", "summary": "Tesla’s stock saw a boost in premarket trading on Tuesday after a European Union vote to allow assisted driving on the continent.", "link": "https://www.marketwatch.com/story/europe-just-cleared-teslas-assisted-driving-software-with-a-few-notable-catches-f5d00c78?mod=mw_rss_topstories", "time": "12-15 19:17", "ts": 1797333420.0}, {"cat": "finance", "cat_label": "📈 财经商业", "source": "CNBC Top News", "title": "Trump's cyber chief pick invested in Anthropic after helping Pentagon blacklist AI giant", "summary": "The Trump administration’s fight with Anthropic escalated after Pete Hegseth blacklisted the AI company over restrictions on military use of its technology.", "link": "https://www.cnbc.com/2026/12/15/trump-kirsten-davies-anthropic-stock-pentagon-ban.html", "time": "12-15 19:00", "ts": 1797332401.0}, {"cat": "finance", "cat_label": "📈 财经商业", "source": "FT World", "title": "Burnham denies weakening British support for Ukraine", "summary": "UK prime minister confirms commitment to Kyiv after Boris Johnson’s claim of ‘catastrophic’ shift in policy", "link": "https://www.ft.com/content/b421feec-566b-4545-9dbc-60070c3d5aaf?syn-25a6b1a6=1", "time": "12-15 18:37", "ts": 1797331044.0}, {"cat": "finance", "cat_label": "📈 财经商业", "source": "MarketWatch", "title": "JPMorgan and Jefferies slash 2027 S&P 500 targets as Kevin Warsh’s Fed clouds the outlook", "summary": "The year hasn’t even ended and the first of the big Wall Street investment banks’ S&P 500 target prices for 2027 are starting to buckle already.", "link": "https://www.marketwatch.com/story/jpmorgan-and-jefferies-slash-2027-s-p-500-targets-as-kevin-warshs-fed-clouds-the-outlook-1c541160?mod=mw_rss_topstories", "time": "12-15 18:16", "ts": 1797329760.0}, {"cat": "finance", "cat_label": "📈 财经商业", "source": "Google News Business(EN)", "title": "'Very random': Trump's Truth Social venture is merging with a nuclear fusion company - NPR", "summary": "'Very random': Trump's Truth Social venture is merging with a nuclear fusion company NPR Trump Media shareholders approve merger with cash-strapped nuclear fusion company CNBC Hit By Harsh Winds in Crypto and Politics, Trumps Pivot to Hot…", "link": "https://news.google.com/rss/articles/CBMiswFBVV95cUxQYW1sdEVQdm9LUndlQzFCRHZOZ29vNjM5SmN5YzJHcEdTdDgta0tjUHJIdGFlODdrU0NXanFDRmY2YzdKNy1PMklPOXJkLXFVeHU0RmpBc0g2U25acTFnak1ISm05cWozZDhnUnBwWlJjZEZpcDE0dkdaQlJpMEN4N3pYNUU1N3hTZ0RyeFFoNUdMOFl1RkF4NUNvVEZQcDdKQjF4UkE2cjJqbENXU052dWdnYw?oc=5", "time": "12-15 18:00", "ts": 1797328800.0}, {"cat": "finance", "cat_label": "📈 财经商业", "source": "Google News 财经(中文)", "title": "中央经济工作会议释放关键信号！银华基金：关注四条投资线索 - 21财经", "summary": "中央经济工作会议释放关键信号！银华基金：关注四条投资线索 21财经 证监会：坚持逆周期调节和改革攻坚两手抓，助力稳就业、稳企业、稳市场、稳预期 ThePaper.cn 政策打明牌，哪两种情形可能见到强力托底？ 妙投 中央财办：要合力营造股市稳定的良好环境 凤凰网财经 证监会加力国家队稳市 汇金平准与两融逆周期怎么配 同花顺", "link": "https://news.google.com/rss/articles/CBMijAFBVV95cUxNd21pSUc4Vm5nWEpiZ3hKZW4xUTJkNXM3N0JoaHFzUm9NVl84X2lkaDJyZEpRcEJPRVBzMjRYMjhCTHBtQkpNMEl3eVJ4VTZSYmNDRmRoRWFmWGhNTFAtbkNSOHdhaVBwUWROYkpjOGFTZFE5NHpOOFNlai1SYVFPSHFwX1QwTE1zZ0lncQ?oc=5", "time": "12-15 17:13", "ts": 1797325980.0}, {"cat": "finance", "cat_label": "📈 财经商业", "source": "CNBC Top News", "title": "Nvidia shares erase all gains since Jensen Huang returned as CEO", "summary": "Nvidia shares fell 3.1% to $123.62, their lowest close since May 2025, erasing all gains since the company announced Jensen Huang’s return as CEO.", "link": "https://www.cnbc.com/2026/12/15/nvidia-stock-jensen-huang-return.html", "time": "12-15 17:10", "ts": 1797325831.0}, {"cat": "finance", "cat_label": "📈 财经商业", "source": "Google News 财经(中文)", "title": "中央经济工作会议释放重磅信号 人工智能与就业影响成关注焦点 - IT之家", "summary": "中央经济工作会议释放重磅信号 人工智能与就业影响成关注焦点 IT之家 促进民营经济发展，中央经济工作会议释放有力信号 凤凰网 定调2027 中国经济这样干！扩大内需与就业优先协同推进 新浪财经_金融信息服务商 拾光纪·“贸易畅通对全球经济‘肌体’健康至关重要” 中国日报网 世界变局中，看见中国经济的确定性力量 上海热线", "link": "https://news.google.com/rss/articles/CBMiTEFVX3lxTE5VZ01LdjNJSzltcXptQng3eVQyV2gxRUZveUxFT0xsYnBNVmo4OWhyMTZDWVMwRDlmSG1HMGcyMmVuOW9XU1ZhSlphOHU?oc=5", "time": "12-15 17:02", "ts": 1797325354.0}, {"cat": "finance", "cat_label": "📈 财经商业", "source": "BBC Business", "title": "Pay growth fails to outstrip price rises for first time in more than three years", "summary": "Growth in regular earnings slowed to 3.4% in the three months to October and was unchanged once the impact of inflation is taken into account.", "link": "https://www.bbc.co.uk/news/articles/c65y150d1n3go?at_medium=RSS&at_campaign=rss", "time": "12-15 16:44", "ts": 1797324260.0}, {"cat": "tech_media", "cat_label": "🤖 科技媒体", "source": "IT之家", "title": "量子计算公司 Quantinuum 向 Monarch Quantum 投资 4000 万美元，加码美国光子技术供应链", "summary": "IT之家 12 月 15 日消息，量子计算公司 Quantinuum 宣布向先进光子技术开发商及制造商 Monarch Quantum 战略投资 4,000 万美元 （IT之家注：现汇率约合 2.68 亿元人民币） 。此次投资采用优先有担保可转换票据的形式， 并可追加投资 2,000 万美元 （现汇率约合 1.34 亿元人民币） 。 IT之家了解到，此次深化合作建立在双方此前为 Apollo 开发激光光源引擎的基础之上。作为参考，Apollo 是 Quantinuum 计划…", "link": "https://www.ithome.com/1/042/465.htm", "time": "12-15 21:29", "ts": 1797341390.0}, {"cat": "tech_media", "cat_label": "🤖 科技媒体", "source": "IT之家", "title": "迈凯伦 2027 赛季 F1 赛车 MCL41 拍出 900.5 万美元，2029 年底交付", "summary": "IT之家 12 月 15 日消息，迈凯伦（McLaren）一辆尚未正式亮相、甚至尚未制造完成的 2027 赛季 F1 赛车，已经以 900.5 万美元 （IT之家注：现汇率约合 6,034.9 万元人民币） 的价格拍卖售出。 RM Sotheby's 于 2026 年 12 月 9 日在阿布扎比举办的收藏家周拍卖会上，成功拍出这辆迈凯伦 MCL41 赛车，含税费及相关费用成交价为 9,005,000 美元，成为此次拍卖会最高价拍品。 根据 RM Sotheby's 公布的信…", "link": "https://www.ithome.com/1/042/463.htm", "time": "12-15 21:18", "ts": 1797340705.0}, {"cat": "tech_media", "cat_label": "🤖 科技媒体", "source": "IT之家", "title": "大规模资料外泄事件频发，香港证监会提醒持牌机构加强管控措施", "summary": "IT之家 12 月 15 日消息，香港证券及期货事务监察委员会今日发布通函，鉴于香港近期资料外泄事件急剧上升，提醒持牌法团、获证监会发牌的虚拟资产服务提供者及有联系实体（统称“持牌机构”）检视及加强其系统及管控措施，以保护客户资料。 香港证监会表示，过去几个月资料泄露事件急剧上升，私隐专员公署于 2026 年 1 月 1 日至 11 月 29 日期间接获 339 宗资料外泄通知，按年增加 51%。在这些泄露事件中， 超三分之一于 2026 年 10 月 1 日至 11 月…", "link": "https://www.ithome.com/1/042/462.htm", "time": "12-15 21:16", "ts": 1797340615.0}, {"cat": "tech_media", "cat_label": "🤖 科技媒体", "source": "IT之家", "title": "“没有 Flyme 的魅族手机”魅蓝 30 今日开售：Helio G99 处理器，首发 899 元起", "summary": "IT之家 12 月 15 日消息，魅族科技官方今日宣布，魅蓝 30 今日在京东独家开售， 首发 899 元起 。 8GB+128GB 规格：预售价 999 元、首发 899 元； 8GB+256GB 规格：预售价 1099 元、首发 999 元。 京东 魅蓝 30 魅族手机 首发 899 元 直达链接 IT之家注：官方配置表称该机预装系统是 Android 16，魅族京东自营旗舰店客服也确认， 魅蓝 30 未搭载 Flyme 。 据介绍，魅蓝 30 全系标配 8GB 运存，…", "link": "https://www.ithome.com/1/042/461.htm", "time": "12-15 21:16", "ts": 1797340594.0}, {"cat": "tech_media", "cat_label": "🤖 科技媒体", "source": "IT之家", "title": "豆包 App 图标更新：头像 3D 质感增强，网友戏称“豆姐已整容”", "summary": "IT之家 12 月 15 日消息，字节跳动于 12 月 14 日发布了豆包 iOS 端的 16.2.0 版本更新，应用封面 Logo 同步更换为新版头像。有网友晒出前后对比图，戏称“豆包已整容”，相关话题登上热搜。 IT之家注意到，新版豆包头像仍保留棕色短发、红色围巾与浅蓝色圆形背景等识别元素，整体构图与旧版基本一致。 主要变化集中在面部与材质渲染：旧版面部偏扁平、轮廓线条较硬，新版脸型更柔和，脸颊带有红晕，眉形与眼部过渡更自然。 同时，新版头像的头发丝质感、瞳孔高光以及红…", "link": "https://www.ithome.com/1/042/460.htm", "time": "12-15 21:11", "ts": 1797340273.0}, {"cat": "tech_media", "cat_label": "🤖 科技媒体", "source": "MIT Tech Review", "title": "The Download: Teaching robots to move and the AI clone economy", "summary": "This is today’s edition of The Download, our weekday newsletter that provides a daily dose of what’s going on in the world of technology. AI taught robots to think. Now they need to learn to move. —Pulkit Agrawal, director of the Improbabl…", "link": "https://www.technologyreview.com/2026/12/15/1152991/the-download-robots-learn-to-move-ai-clones/", "time": "12-15 21:10", "ts": 1797340200.0}, {"cat": "tech_media", "cat_label": "🤖 科技媒体", "source": "IT之家", "title": "吉利千里浩瀚 G‑ASD 官宣开启主驾无人公开道路测试", "summary": "IT之家 12 月 15 日消息，吉利汽车集团官方微博刚刚宣布， 吉利千里浩瀚 G‑ASD 开启主驾无人公开道路测试 。 首批全栈自研车企 ，数百辆搭载 L4 车辆已在多座城市开展公开道路测试； 基于 WAM 世界行为模型 ，云端千亿参数基模加持，持续进化更懂路况； 车端安全对抗模型实时验证， 百万级事故与 1572 万次紧急避险数据兜底 。 据IT之家此前报道，今年 9 月，吉利千里浩瀚官方账号今日宣布， 千里浩瀚辅助驾驶搭载量正式突破 100 万辆 ，用时 18 个月。…", "link": "https://www.ithome.com/1/042/459.htm", "time": "12-15 21:08", "ts": 1797340107.0}, {"cat": "tech_media", "cat_label": "🤖 科技媒体", "source": "IT之家", "title": "长城推出海王星 H1 机箱：无立柱双面玻璃结构、兼容 360mm 水冷，159 元", "summary": "IT之家 12 月 15 日消息，长城现已在京东上架海王星 H1 机箱，该产品采用无立柱双面玻璃结构，定价为 159 元。 京东 长城海王星 H1 机箱 159 元 直达链接 该机箱的整体尺寸为 436mm×285mm×377mm，机身使用无立柱双面玻璃结构，顶部与底部均配备了磁吸式防尘网。I/O 方面提供了 1 个 USB-A 3.0、4 个 USB-A 2.0、1 个 3.5mm 音频接口。 该机箱支持安装 Micro-ATX 与 ITX 规格的主板，并专门预留了背插走…", "link": "https://www.ithome.com/1/042/458.htm", "time": "12-15 21:01", "ts": 1797339707.0}, {"cat": "tech_media", "cat_label": "🤖 科技媒体", "source": "IT之家", "title": "三星 Galaxy Tab Active6 三防平板外观曝光，有望近期发布", "summary": "IT之家 12 月 15 日消息，据科技媒体 SamMobile 报道，三星 Galaxy Tab Active6 三防平板近日出现在韩国安全认证机构 SafetyKorea 数据库中， 预计将在近期发布 。 IT之家注意到，该平板型号为 SM-X316N，尺寸与上代机型 Galaxy Tab Active5 几乎完全一致，因此预计将继续使用 8 英寸屏幕，机身正面下方带有 3 枚实体按键，可用于 Android 系统导航操作。 同时，该平板预计将配备一块刷新率为 120H…", "link": "https://www.ithome.com/1/042/456.htm", "time": "12-15 20:59", "ts": 1797339541.0}, {"cat": "tech_media", "cat_label": "🤖 科技媒体", "source": "IT之家", "title": "Epic 喜加一：横版冒险游戏《Bunnyhop》免费领", "summary": "IT之家 12 月 15 日消息，由独立游戏团队 Oddbrd 开发的温馨横版冒险游戏《Bunnyhop》目前已在 Epic 游戏商城开启限时免费领取“喜加一”活动。 需要注意的是，本次限免并非 Epic 官方活动，而是由开发团队自行发起的特别促销，限免将于 1 月 1 日结束，IT之家附游戏商品页（ https://store.epicgames.com/p/bunnyhop-a179fb ）。 游戏舞台设定在风景优美的三叶草铃山谷，场景横跨春、夏、秋、冬四个季节。从春天…", "link": "https://www.ithome.com/1/042/455.htm", "time": "12-15 20:49", "ts": 1797338985.0}, {"cat": "tech_media", "cat_label": "🤖 科技媒体", "source": "TechCrunch AI", "title": "UK’s CMA orders WhatsApp to allow other AI agents after it blocked Instinct", "summary": "CMA said that Meta has to allow rival agents on WhatsApp while its investigation continues", "link": "https://techcrunch.com/2026/12/15/uks-cma-orders-whatsapp-to-allow-other-ai-agents-after-it-blocked-instinct/", "time": "12-15 20:41", "ts": 1797338518.0}, {"cat": "tech_media", "cat_label": "🤖 科技媒体", "source": "Wired", "title": "Gift Ideas for Friends (2026): Wellness Tech, Kitchen Essentials", "summary": "These are the WIRED-tested gadgets, kitchen tools, and cozy comforts I’d actually buy for my own inner circle.", "link": "https://www.wired.com/story/gifts-for-friends/", "time": "12-15 20:30", "ts": 1797337800.0}, {"cat": "tech_media", "cat_label": "🤖 科技媒体", "source": "TechCrunch AI", "title": "Claude now lets you create widgets on iOS and Android", "summary": "Claude now lets you create custom widgets for your iOS and Android devices — essentially mini-apps that run on your device that you don't have to submit to an app store.", "link": "https://techcrunch.com/2026/12/15/claude-now-lets-you-create-widgets-on-ios-and-android/", "time": "12-15 20:24", "ts": 1797337460.0}, {"cat": "tech_media", "cat_label": "🤖 科技媒体", "source": "Wired", "title": "Best Wireless Earbuds I’d Buy Right Now (2026): Apple, Beats, Bose, and More", "summary": "I tested over a hundred options—my top picks from Apple, Bose, and Beats stood out from the rest.", "link": "https://www.wired.com/story/best-wireless-earbuds/", "time": "12-15 20:02", "ts": 1797336120.0}, {"cat": "tech_media", "cat_label": "🤖 科技媒体", "source": "TechCrunch AI", "title": "Neuralwatt says it can double inference capacity without new power plants — here’s how", "summary": "Neuralwatt has built software that it says can let today's data centers handle twice as much inference without needing additional power.", "link": "https://techcrunch.com/2026/12/15/neuralwatt-says-it-can-double-inference-capacity-without-new-power-plants-heres-how/", "time": "12-15 20:00", "ts": 1797336000.0}, {"cat": "tech_media", "cat_label": "🤖 科技媒体", "source": "The Verge", "title": "Insta360’s Toast is a pocket-sized color E Ink photo frame", "summary": "Previously only available to consumers on pricey tablets and big digital posters, E Ink's Spectra 6 display technology, which is better at reproducing colors than the screens used in e-readers like the Amazon Kindle Colorsoft, is finally b…", "link": "https://www.theverge.com/tech/1046993/insta360-toast-color-e-ink-spectra-6-digital-photo-frame", "time": "12-15 20:00", "ts": 1797336000.0}, {"cat": "tech_media", "cat_label": "🤖 科技媒体", "source": "The Verge", "title": "In 2026, AI entertainment was still too sloppy for its own good", "summary": "Last year, there was far more discussion about how generative AI could transform Hollywood than there were actual films or series created with the technology. But in 2026, a number of different studios and tech companies released projects…", "link": "https://www.theverge.com/ai-artificial-intelligence/1049455/2026-ai-films-movies-david-fincher-interpositive-ash-koosha-darren-aronofsky", "time": "12-15 20:00", "ts": 1797336000.0}, {"cat": "tech_media", "cat_label": "🤖 科技媒体", "source": "The Verge", "title": "Fujifilm issues warning as vibe-coded firmware goes viral", "summary": "Custom camera firmware has exploded in popularity with the advent of accessible AI coding tools, but Fujifilm is dissuading photographers from jumping on the trend. In a statement released on Monday, Fujifilm warns that users who modify sp…", "link": "https://www.theverge.com/gadgets/1056214/fujifilm-warning-vibe-code-camera-software", "time": "12-15 19:30", "ts": 1797334259.0}, {"cat": "tech_media", "cat_label": "🤖 科技媒体", "source": "Wired", "title": "11 Peculiar Gifts Sure to Please the Weirdest Person You Know", "summary": "The oddball in your life will love you that much more.", "link": "https://www.wired.com/story/curious-gifts-for-the-weirdest-person-you-know/", "time": "12-15 19:30", "ts": 1797334200.0}, {"cat": "tech_media", "cat_label": "🤖 科技媒体", "source": "Wired", "title": "Best Gifts for Parents (and Their Babies): Bottle Washers, Prepared Meals, and More", "summary": "If your friend is in the depths of newborn survival, these gifts and gadgets can go a long way to help make parenting a little easier.", "link": "https://www.wired.com/story/gifts-for-parents-2026/", "time": "12-15 19:15", "ts": 1797333300.0}, {"cat": "tech_media", "cat_label": "🤖 科技媒体", "source": "TechCrunch", "title": "Shine Fusion raises over $300M for its unorthodox path to fusion power", "summary": "Shine Fusion isn't building a demonstration power plant, and it doesn't plan to anytime soon. But investors like its approach to fusion power anyway.", "link": "https://techcrunch.com/2026/12/15/shine-fusion-raises-over-300m-for-its-unorthodox-path-to-fusion-power/", "time": "12-15 19:00", "ts": 1797332400.0}, {"cat": "tech_media", "cat_label": "🤖 科技媒体", "source": "Wired", "title": "How Much Energy It Would Take to Make Elon Musk’s Space Data Center Dream a Reality", "summary": "While the promise of abundant solar energy means operating data centers in space would be free, the amount of energy to launch them has a high price.", "link": "https://www.wired.com/story/elon-musk-space-data-center-energy-math/", "time": "12-15 19:00", "ts": 1797332400.0}, {"cat": "tech_media", "cat_label": "🤖 科技媒体", "source": "Wired", "title": "26 Best Gifts for Men, Manly Men, and Manly Man Men (2026)", "summary": "When you need something that’s as mannishly masculinized as you can get for the Man™ in your life, we have you covered.", "link": "https://www.wired.com/gallery/best-gifts-for-manly-men-2026/", "time": "12-15 18:45", "ts": 1797331500.0}, {"cat": "tech_media", "cat_label": "🤖 科技媒体", "source": "Wired", "title": "The Perfect Tech Travel Kit (2026): 3 Anker Chargers", "summary": "Three Anker chargers are all you need to power your gadgets.", "link": "https://www.wired.com/story/minimalist-tech-travel-kit-deals-december-2026/", "time": "12-15 18:45", "ts": 1797331500.0}, {"cat": "tech_media", "cat_label": "🤖 科技媒体", "source": "Wired", "title": "The Best 3-in-1 Apple Charging Stations After Testing 30+ Models", "summary": "I tried all the top models to find the best 3-in-1 Apple charging stations, pads, and more. Keep your iPhone, Apple Watch, and AirPods topped up with these WIRED-tested docking systems.", "link": "https://www.wired.com/gallery/best-apple-3-in-1-wireless-chargers/", "time": "12-15 18:15", "ts": 1797329700.0}, {"cat": "tech_media", "cat_label": "🤖 科技媒体", "source": "Wired", "title": "Google’s Latest AI Model Let Me Strip My Selfie—and Yank the Briefs Down", "summary": "With Google’s Nano Banana 3, I easily removed my pants in a photo, sliding down the briefs to expose part of my pubic area—all while never typing a single prompt.", "link": "https://www.wired.com/story/google-nano-banana-3-ai-model-let-me-strip-my-selfie-and-yank-the-briefs-down/", "time": "12-15 18:00", "ts": 1797328800.0}, {"cat": "tech_media", "cat_label": "🤖 科技媒体", "source": "Google News 科技(中文)", "title": "阿里高管掌控的中企 曾为涉走私英伟达晶片公司客户 - 联合早报", "summary": "阿里高管掌控的中企 曾为涉走私英伟达晶片公司客户 联合早报", "link": "https://news.google.com/rss/articles/CBMia0FVX3lxTE5zWVEyV1FnT25zQjg4WmpOc1V6UnRLRkN5bVpETjhJQTlCWTdoR1UtTXFqaHN3T2NzQ015VENmcW5yU0hnenlqTldBMlhKQ2hxcktndHFJNnVYMU5TdU9wVVBCbjlJNHJwbVlr?oc=5", "time": "12-15 17:14", "ts": 1797326075.0}, {"cat": "tech_media", "cat_label": "🤖 科技媒体", "source": "IT之家", "title": "不到 1 年 5599 → 3048 元：荣耀 Magic 8 Pro Air 手机直降，重 155g 厚 6.1mm", "summary": "荣耀 Magic8 Pro Air 手机开售于 1 月 23 日，该机搭载联发科天玑 9500 处理器，配备旗舰级 3 摄。 支持 80W 荣耀超级快充 + 50W 荣耀无线超级快充 + 无线反向充电，IP68 + IP69 防尘抗水，支持双卡双通（四卡双待），配双扬声器。 16GB+512GB 版上市价 5599 元，今日京东 PLUS 仅需 3048 元即可入手： 共 3 步 点击下方卡片加购物车 1 件： 京东 荣耀 Magic 8 Pro Air 16+512G 加…", "link": "https://www.ithome.com/1/042/212.htm", "time": "12-15 16:51", "ts": 1797324664.0}, {"cat": "tech_media", "cat_label": "🤖 科技媒体", "source": "MIT Tech Review", "title": "AI taught robots to think. Now they need to learn to move.", "summary": "Today’s robots are great at planning, but they fail to execute these plans reliably or fast enough. No amount of semantic understanding, internet data, or videos of people doing tasks will solve that, and neither will watching a person. Ea…", "link": "https://www.technologyreview.com/2026/12/15/1152972/robots-learn-to-move/", "time": "12-15 16:24", "ts": 1797323063.0}, {"cat": "tech_media", "cat_label": "🤖 科技媒体", "source": "Google News 科技(中文)", "title": "马斯克：我来纠正一项对中国的错误认知 - 凤凰网", "summary": "马斯克：我来纠正一项对中国的错误认知 凤凰网", "link": "https://news.google.com/rss/articles/CBMiTEFVX3lxTE4yeGNfQ3JZUEJpVnhVNUt1ZldHYW9NVHV4a0hXWWQwdC10SWh1YndrN3JwTFFvN2hQaGVuNmh6U0lwbUY2U2tvTlNsUnY?oc=5", "time": "12-15 16:18", "ts": 1797322702.0}, {"cat": "tech_media", "cat_label": "🤖 科技媒体", "source": "Wired", "title": "Valvoline Coupons and Promo Codes for December 2026", "summary": "We've gathered all the top Valvoline coupons and promo codes for December 2026, including deals on full synthetic oil changes and other essential maintenance.", "link": "https://www.wired.com/story/valvoline-coupons/", "time": "12-15 14:00", "ts": 1797314400.0}, {"cat": "tech_media", "cat_label": "🤖 科技媒体", "source": "Google News 科技(中文)", "title": "白宫是如何说服英伟达让黄仁勋复职的 - 纽约时报中文网", "summary": "白宫是如何说服英伟达让黄仁勋复职的 纽约时报中文网", "link": "https://news.google.com/rss/articles/CBMiiAFBVV95cUxPYm91UGRvZUJzazhxMjl3bUZQaHhsczdUU19rQlE5a0hTSjJkQ1VvdVl0ellrQVJ6d1hVNDZsa1VWVU1DTHB0aXdnWDdMUTVSUjlsdmJMSzRkYWtOaXAtVWFTbzBPNG5wQm1lektnZUhuT3ZUYlVGdXZGdjU3ZGhxTTNEZzFWV1c0?oc=5", "time": "12-15 12:40", "ts": 1797309604.0}, {"cat": "tech_media", "cat_label": "🤖 科技媒体", "source": "Google News 科技(中文)", "title": "圆你的拆楼梦！AI生成游戏《Aftershock》爆红：已有25万人玩过 - 驱动之家", "summary": "圆你的拆楼梦！AI生成游戏《Aftershock》爆红：已有25万人玩过 驱动之家", "link": "https://news.google.com/rss/articles/CBMiWEFVX3lxTE9udTdXWVdlc21wVU1zSlVkWmdIMHJFYXEzRkZnNG01d2pGVFNxcDBQYzRfYXRzRVg2R2FlYmozQjlpQ1M1MDdCbzllUUo1MXZJMTdhX0RaQng?oc=5", "time": "12-15 12:29", "ts": 1797308940.0}, {"cat": "tech_media", "cat_label": "🤖 科技媒体", "source": "Google News 科技(中文)", "title": "Windows要变天了！2027年起彻底抛弃传统BIOS：老电脑无法升级 - 驱动之家", "summary": "Windows要变天了！2027年起彻底抛弃传统BIOS：老电脑无法升级 驱动之家", "link": "https://news.google.com/rss/articles/CBMiWEFVX3lxTFBmdDI4MlpKTTQxYWF1T3ZOOHhUV2dkYVIwUVFLLXJ0d0FVMk5hRXF4Rkd5U21BV0pfeDUxZEl1WER1V2IxMU9JeWFQUS04M05WczQydUhKR0M?oc=5", "time": "12-15 11:05", "ts": 1797303900.0}, {"cat": "tech_media", "cat_label": "🤖 科技媒体", "source": "Google News 科技(中文)", "title": "iPhone 20 Pro将提供多个版本：顶配采用钛金属 全系或采用纯eSIM方案 - 驱动之家", "summary": "iPhone 20 Pro将提供多个版本：顶配采用钛金属 全系或采用纯eSIM方案 驱动之家", "link": "https://news.google.com/rss/articles/CBMiWEFVX3lxTE51WE5la1lIekdadTVXaW1jWXBBVGpEUmxoeVpQZVR6eVZjNzFRYk9Td3RJQ2Z6OVk5ZVZEYjNPTzZjaEVSQ0E1dFFxVlE4aWNlUEdsRFJVMm8?oc=5", "time": "12-15 10:33", "ts": 1797301980.0}, {"cat": "hacker_news", "cat_label": "🔥 Hacker News", "source": "Hacker News", "title": "Skydive", "summary": "热度 1513 分 · 1276 条讨论", "link": "https://openai.com/index/meet-skydive/", "time": "12-15 03:02", "ts": 1797274964.0}, {"cat": "hacker_news", "cat_label": "🔥 Hacker News", "source": "Hacker News", "title": "Permission received from Arm to keep running this site", "summary": "热度 866 分 · 96 条讨论", "link": "https://arm.jonpalmisc.com/?date=20261214", "time": "12-15 02:28", "ts": 1797272929.0}, {"cat": "hacker_news", "cat_label": "🔥 Hacker News", "source": "Hacker News", "title": "GPT-6.3 Astra is a beast at video creation and 3D modeling", "summary": "热度 724 分 · 328 条讨论", "link": "https://simonwillison.net/2026/Dec/13/astra-is-a-beast/", "time": "12-15 08:41", "ts": 1797295310.0}, {"cat": "hacker_news", "cat_label": "🔥 Hacker News", "source": "Hacker News", "title": "Gemini Agent", "summary": "热度 575 分 · 274 条讨论", "link": "https://gemini.google/overview/agent/", "time": "12-15 01:12", "ts": 1797268351.0}, {"cat": "hacker_news", "cat_label": "🔥 Hacker News", "source": "Hacker News", "title": "No home", "summary": "热度 481 分 · 187 条讨论", "link": "https://ethanmarcotte.com/wrote/no-home/", "time": "12-15 02:15", "ts": 1797272113.0}, {"cat": "hacker_news", "cat_label": "🔥 Hacker News", "source": "Hacker News", "title": "Technical Review at Oxide", "summary": "热度 421 分 · 133 条讨论", "link": "https://rfd.shared.oxide.computer/rfd/0801", "time": "12-15 03:25", "ts": 1797276333.0}, {"cat": "hacker_news", "cat_label": "🔥 Hacker News", "source": "Hacker News", "title": "MacBooks can feel what you type: read keystrokes from the built-in motion sensor", "summary": "热度 378 分 · 121 条讨论", "link": "https://github.com/ds-kimi/keytremor", "time": "12-15 04:43", "ts": 1797281001.0}, {"cat": "hacker_news", "cat_label": "🔥 Hacker News", "source": "Hacker News", "title": "I cut GTA Online loading times by 70% (2021)", "summary": "热度 371 分 · 160 条讨论", "link": "https://nee.lv/2021/02/28/How-I-cut-GTA-Online-loading-times-by-70/", "time": "12-15 02:00", "ts": 1797271233.0}, {"cat": "hacker_news", "cat_label": "🔥 Hacker News", "source": "Hacker News", "title": "I got hacked and now treat local security with more care", "summary": "热度 351 分 · 144 条讨论", "link": "https://mrlokans.work/posts/towards-a-more-secure-local-environment/", "time": "12-15 03:14", "ts": 1797275690.0}, {"cat": "hacker_news", "cat_label": "🔥 Hacker News", "source": "Hacker News", "title": "Service Degradation on Microsoft 365", "summary": "热度 305 分 · 123 条讨论", "link": "https://status.cloud.microsoft/#2026-12-14", "time": "12-14 23:21", "ts": 1797261689.0}, {"cat": "hacker_news", "cat_label": "🔥 Hacker News", "source": "Hacker News", "title": "US cybersecurity firm Kryptos Logic provided code which powered Predator spyware", "summary": "热度 274 分 · 29 条讨论", "link": "https://www.lighthousereports.com/investigation/hidden-exploits/", "time": "12-15 01:30", "ts": 1797269431.0}, {"cat": "hacker_news", "cat_label": "🔥 Hacker News", "source": "Hacker News", "title": "Unauthorized access to the information system of France's Ministry of Finance", "summary": "热度 263 分 · 62 条讨论", "link": "https://presse.economie.gouv.fr/acces-illegitime-au-systeme-dinformation-de-la-direction-generale-du-tresor/", "time": "12-15 05:12", "ts": 1797282753.0}, {"cat": "hacker_news", "cat_label": "🔥 Hacker News", "source": "Hacker News", "title": "GPUI Kit 1.0", "summary": "热度 241 分 · 64 条讨论", "link": "https://github.com/longbridge/gpui-kit/releases/tag/v1.0.0", "time": "12-14 22:04", "ts": 1797257076.0}, {"cat": "hacker_news", "cat_label": "🔥 Hacker News", "source": "Hacker News", "title": "Simulating iOS and Android", "summary": "热度 235 分 · 31 条讨论", "link": "https://peachsim.com/why", "time": "12-15 02:45", "ts": 1797273956.0}, {"cat": "hacker_news", "cat_label": "🔥 Hacker News", "source": "Hacker News", "title": "Wait till AI turns its attention to papers in the humanities and social sciences", "summary": "热度 229 分 · 333 条讨论", "link": "https://twitter.com/paulg/status/2132515722815316160", "time": "12-15 02:25", "ts": 1797272733.0}, {"cat": "hacker_news", "cat_label": "🔥 Hacker News", "source": "Hacker News", "title": "NIH director says \"Havana syndrome\" research was manipulated, unethical", "summary": "热度 210 分 · 157 条讨论", "link": "https://arstechnica.com/health/2026/12/nih-director-says-havana-syndrome-research-was-manipulated-unethical/", "time": "12-15 00:41", "ts": 1797266485.0}, {"cat": "hf_papers", "cat_label": "🤗 HF 热门论文", "source": "Hugging Face Papers (▲93)", "title": "OpenPhysics-Bench: Measuring Autonomous AI Research at the Frontier of Physics", "summary": "Can autonomous AI agents make verifiable advances on open problems in physics? Answering this question requires measuring scientific progress when the optimal solution is unknown. We introduce OpenPhysics-Bench, a benchmark of 50 research…", "link": "https://huggingface.co/papers/2612.18501", "time": "12-10 19:00", "ts": 0.0}, {"cat": "hf_papers", "cat_label": "🤗 HF 热门论文", "source": "Hugging Face Papers (▲63)", "title": "ArcheOne-3D: Grounding Any 3D Object in the Wild", "summary": "Multimodal large language models (MLLMs) have established a general-purpose interface for visual-language understanding, enabling strong performance across various vision tasks. However, most existing MLLMs remain fundamentally 2D-centric.…", "link": "https://huggingface.co/papers/2612.19038", "time": "12-10 19:00", "ts": 0.0}, {"cat": "hf_papers", "cat_label": "🤗 HF 热门论文", "source": "Hugging Face Papers (▲42)", "title": "AuxGeoWAM: Auxiliary Geometry Denoising for World Action Models", "summary": "World action models (WAMs) learn robotic manipulation through joint visual prediction and action generation. Yet reconstructing scene appearance does not explicitly constrain the relative 3D positions of the gripper, the object, and the pl…", "link": "https://huggingface.co/papers/2612.21728", "time": "12-13 19:00", "ts": 0.0}, {"cat": "hf_papers", "cat_label": "🤗 HF 热门论文", "source": "Hugging Face Papers (▲34)", "title": "OpenOCRv2 Technical Report: Towards the 2.0 Era of Open-Source General OCR Systems", "summary": "Practical optical character recognition (OCR) should return both the text in an image and its location accurately and efficiently across scenes, documents, and languages. General vision-language models (VLMs) can hallucinate text, struggle…", "link": "https://huggingface.co/papers/2612.19433", "time": "12-10 19:00", "ts": 0.0}, {"cat": "hf_papers", "cat_label": "🤗 HF 热门论文", "source": "Hugging Face Papers (▲31)", "title": "NexTron: Next-Generation Training Engine for Frontier Models", "summary": "The cost of advancing frontier intelligence depends as much on software as on hardware. We present NexTron, Physion Labs' GPU-agnostic training engine, which introduces a new paradigm for model training by breaking the traditional dependen…", "link": "https://huggingface.co/papers/2612.20313", "time": "12-11 19:00", "ts": 0.0}, {"cat": "hf_papers", "cat_label": "🤗 HF 热门论文", "source": "Hugging Face Papers (▲28)", "title": "CAMEL Framework: A Comprehensive Framework for Scaling Agent Systems and Applications", "summary": "While research on multi-agent systems has shown their potential to handle increasingly complex tasks, we aim to provide a research infrastructure for finding the scaling laws of agents, which we hypothesize emerge from scaling the number o…", "link": "https://huggingface.co/papers/2612.18082", "time": "12-10 19:00", "ts": 0.0}, {"cat": "hf_papers", "cat_label": "🤗 HF 热门论文", "source": "Hugging Face Papers (▲25)", "title": "SENS: Self-Evolving LLM via OPD for Needs-Driven Synthesis", "summary": "Sustained LLM self-evolution depends on continually generating training data suited to the model's current state rather than relying on static corpora or manually escalating surface complexity. We introduce SENS (Self-Evolution via Needs-D…", "link": "https://huggingface.co/papers/2612.20551", "time": "12-12 19:00", "ts": 0.0}, {"cat": "hf_papers", "cat_label": "🤗 HF 热门论文", "source": "Hugging Face Papers (▲22)", "title": "Cheap to Adapt, Easy to Attack: Shared Adversarial Vulnerabilities Across Typed Decision Models", "summary": "Typed decision models are cheap to build: developers quickly adapt a few public backbone checkpoints and deploy them for sensitive decisions such as financial risk assessment. We show that this also makes them easy to attack. The sibling a…", "link": "https://huggingface.co/papers/2612.16507", "time": "12-09 19:00", "ts": 0.0}, {"cat": "arxiv", "cat_label": "📄 arXiv 论文", "source": "arXiv (AI/NLP/机器人)", "title": "SuperSafe: Safe Humanoid Whole-Body Control via Constrained Reinforcement Learning", "summary": "General and expressive humanoid whole-body control requires tracking diverse human motions while maintaining safety in the physical world. In this work, we present SuperSafe, a whole-body humanoid control framework that jointly synthesizes…", "link": "https://arxiv.org/abs/2612.22962v1", "time": "12-15 02:59", "ts": 1797274791.0}, {"cat": "arxiv", "cat_label": "📄 arXiv 论文", "source": "arXiv (AI/NLP/机器人)", "title": "AtomHarness: Atomic-Level Harnessing for Efficient Agentic Robots", "summary": "Agentic robots have rapidly gained traction in robot manipulation. An LLM agent perceives the scene through tools and controls the arm with analytic primitives, often with a frozen vision-language-action model (VLA) as one more primitive.…", "link": "https://arxiv.org/abs/2612.22959v1", "time": "12-15 02:59", "ts": 1797274776.0}, {"cat": "arxiv", "cat_label": "📄 arXiv 论文", "source": "arXiv (AI/NLP/机器人)", "title": "Don't Retrain, Re-Frame: Kinematic Re-Anchoring as a Geometric Interface for Spatial Generalization of Frozen VLAs", "summary": "Dual-system robot architectures pair a slow planner (System 2) that knows what to manipulate and where it is with a fast vision-language-action (VLA) policy (System 1) that knows how. VLAs fine-tuned from a few demonstrations fail when an…", "link": "https://arxiv.org/abs/2612.22954v1", "time": "12-15 02:59", "ts": 1797274759.0}, {"cat": "arxiv", "cat_label": "📄 arXiv 论文", "source": "arXiv (AI/NLP/机器人)", "title": "Silent Completion: What Language Models Do with Unstated Physical Premises", "summary": "Physics problems often leave standard idealisations unstated, such as a frictionless ramp or a uniform rod, and a solver can match the reference key simply by filling in the usual convention. Final-answer grading cannot see that choice. We…", "link": "https://arxiv.org/abs/2612.22952v1", "time": "12-15 02:59", "ts": 1797274753.0}, {"cat": "arxiv", "cat_label": "📄 arXiv 论文", "source": "arXiv (AI/NLP/机器人)", "title": "Just-in-Time Worlds: An Agentic World Model That Grows Where You Go", "summary": "We aim for a world that is not authored in advance but grows wherever the user goes. Such a just-in-time world must create new regions before the user arrives, respond to interactions, and keep evolving outside the current view. Video mode…", "link": "https://arxiv.org/abs/2612.22951v1", "time": "12-15 02:59", "ts": 1797274745.0}, {"cat": "arxiv", "cat_label": "📄 arXiv 论文", "source": "arXiv (AI/NLP/机器人)", "title": "Scaling Native Robot Control in Foundation Models from Pre-Training to Real-Time Deployment", "summary": "Frontier models such as GPT-6 Astra show that vision-language models (VLMs) can control robots natively as robot-use agents (RUAs), directly outputting end-effector pose targets in native token space without external harnesses or continuou…", "link": "https://arxiv.org/abs/2612.22941v1", "time": "12-15 02:58", "ts": 1797274683.0}, {"cat": "arxiv", "cat_label": "📄 arXiv 论文", "source": "arXiv (AI/NLP/机器人)", "title": "The Metacognitive Anatomy of Multi-Turn Failures in LLMs", "summary": "Multi-turn (MT) interactions are central to real-world LLM deployment, yet leading models continue to exhibit MT failures such as loss of context, self-contradiction, and failure to adapt. Such failures are increasingly linked to _metacogn…", "link": "https://arxiv.org/abs/2612.22939v1", "time": "12-15 02:57", "ts": 1797274678.0}, {"cat": "arxiv", "cat_label": "📄 arXiv 论文", "source": "arXiv (AI/NLP/机器人)", "title": "PRIORA: Integrating Multimodal Reasoning and Learned Action Priors for Generalist Robot Manipulation", "summary": "Robot-use-agents (RUAs) built on multimodal large language models (MLLMs) can reason about tasks and generate control programs. However, manipulation tasks often involve complex physical interactions that are difficult to specify explicitl…", "link": "https://arxiv.org/abs/2612.22936v1", "time": "12-15 02:57", "ts": 1797274665.0}, {"cat": "arxiv", "cat_label": "📄 arXiv 论文", "source": "arXiv (AI/NLP/机器人)", "title": "BigRabbit: Concurrent Local MoE Serving with Dynamic Right-Sized Batching", "summary": "Self-hosted mixture-of-experts (MoE) models on consumer GPUs increasingly serve concurrent users and parallel agents. Because their weights exceed GPU memory, local engines keep only an expert cache on the GPU, where it competes with reque…", "link": "https://arxiv.org/abs/2612.22935v1", "time": "12-15 02:57", "ts": 1797274651.0}, {"cat": "arxiv", "cat_label": "📄 arXiv 论文", "source": "arXiv (AI/NLP/机器人)", "title": "From Zero to Evolved: Autonomous Model Development for Self-Improvement with Zevo", "summary": "Despite growing progress in automating different aspects of language model development, the broader process of model improvement remains largely driven by human researchers. We introduce Zevo, a self-improving multi-agent system that trans…", "link": "https://arxiv.org/abs/2612.22933v1", "time": "12-15 02:57", "ts": 1797274626.0}, {"cat": "medicine", "cat_label": "🧬 医学科学", "source": "Medical Xpress", "title": "Etavopivat reduces pain crises and improves hemoglobin in people with sickle cell disease", "summary": "People living with sickle cell disease who received the experimental drug etavopivat had a significantly lower annual rate of vaso-occlusive crises (VOCs) and were more likely to experience an increase in hemoglobin levels, meeting the co-…", "link": "https://medicalxpress.com/news/2026-12-etavopivat-pain-crises-hemoglobin-people.html", "time": "12-15 21:30", "ts": 1797341403.0}, {"cat": "medicine", "cat_label": "🧬 医学科学", "source": "Medical Xpress", "title": "Immunotherapy significantly improves progression-free survival in multiple myeloma", "summary": "The phase 3 MagnetisMM-32 clinical trial found that the immunotherapy elranatamab significantly improved progression-free survival in patients with previously treated multiple myeloma. At one year, 74.1% of patients receiving elranatamab w…", "link": "https://medicalxpress.com/news/2026-12-immunotherapy-significantly-free-survival-multiple.html", "time": "12-15 21:30", "ts": 1797341401.0}, {"cat": "medicine", "cat_label": "🧬 医学科学", "source": "ScienceDaily Health", "title": "AI could help prevent rheumatoid arthritis before the pain begins", "summary": "Rheumatoid arthritis begins developing years before painful joint symptoms emerge, leaving behind hidden biological clues that scientists are learning to recognize. Researchers hope artificial intelligence can connect these signals to pred…", "link": "https://www.sciencedaily.com/releases/2026/12/261213004652.htm", "time": "12-15 21:24", "ts": 1797341042.0}, {"cat": "medicine", "cat_label": "🧬 医学科学", "source": "Medical Xpress", "title": "Vaccine hesitancy and America's public health", "summary": "Vaccine hesitancy appears to be growing in parts of the United States, fueled by misinformation, political polarization and declining trust in public health institutions. Measles was declared eliminated in the United States in 2000, yet ou…", "link": "https://medicalxpress.com/news/2026-12-vaccine-hesitancy-america-health.html", "time": "12-15 21:20", "ts": 1797340801.0}, {"cat": "medicine", "cat_label": "🧬 医学科学", "source": "Medical Xpress", "title": "After emergency surgery, intensive interventions may signal a difficult road ahead for older adults", "summary": "Most older adults in a national study did not need an unplanned intensive intervention after emergency general surgery. These are invasive but potentially life-sustaining procedures following major complications. For the small share who di…", "link": "https://medicalxpress.com/news/2026-12-emergency-surgery-intensive-interventions-difficult.html", "time": "12-15 21:10", "ts": 1797340201.0}, {"cat": "medicine", "cat_label": "🧬 医学科学", "source": "Medical Xpress", "title": "Patients' trust in medical AI found to be conditional", "summary": "Artificial intelligence (AI) tools are increasingly integrated into health care delivery, but little is known about the factors that shape patients' trust and preferences for such tools. In a new study, researchers investigated when and wh…", "link": "https://medicalxpress.com/news/2026-12-patients-medical-ai-conditional.html", "time": "12-15 20:40", "ts": 1797338401.0}, {"cat": "medicine", "cat_label": "🧬 医学科学", "source": "Medical Xpress", "title": "Once thought unique to each individual, some cancer-fighting T cell sequences may be shared among people globally", "summary": "Finding components of the immune system that fight cancer usually requires painstaking lab work—harvesting T cells from rare, frozen tumor biopsies or engineering synthetic receptors in the lab that risk attacking healthy tissue by mistake…", "link": "https://medicalxpress.com/news/2026-12-thought-unique-individual-cancer-cell.html", "time": "12-15 20:20", "ts": 1797337206.0}, {"cat": "medicine", "cat_label": "🧬 医学科学", "source": "Medical Xpress", "title": "The promise and limitations of AI chatbots for mental health", "summary": "As millions of people turn to artificial intelligence chatbots for emotional support and mental health advice, a multi-institutional study led by UC Davis Health found that chatbots can offer empathy and validation but often struggle with…", "link": "https://medicalxpress.com/news/2026-12-limitations-ai-chatbots-mental-health.html", "time": "12-15 20:20", "ts": 1797337201.0}, {"cat": "medicine", "cat_label": "🧬 医学科学", "source": "ScienceDaily Health", "title": "A simple five-minute ultrasound could reveal hidden heart disease", "summary": "Hidden heart disease may leave detectable clues in the arteries of the neck and legs long before symptoms develop or coronary calcium appears. Researchers found that more than 90% of people with early, non-calcified coronary plaques had pe…", "link": "https://www.sciencedaily.com/releases/2026/12/261213004656.htm", "time": "12-15 20:07", "ts": 1797336460.0}, {"cat": "medicine", "cat_label": "🧬 医学科学", "source": "Medical Xpress", "title": "How retirement affects thinking and memory may depend on your working life", "summary": "What happens to our cognitive abilities when we stop working? A new study across 27 European countries examined one aspect of cognitive functioning: the ability to recall recently learned information. The results varied by gender and by th…", "link": "https://medicalxpress.com/news/2026-12-affects-memory-life.html", "time": "12-15 20:00", "ts": 1797336005.0}, {"cat": "medicine", "cat_label": "🧬 医学科学", "source": "Medical Xpress", "title": "ECDC urges preventive measures as flu and other respiratory viruses spread across Europe", "summary": "While cases of influenza are steadily increasing across the EU/EEA region, it is still too early to predict how severe this season will be. In addition, COVID-19 activity continues to increase in some countries, while cases of RSV have rec…", "link": "https://medicalxpress.com/news/2026-12-ecdc-urges-flu-respiratory-viruses.html", "time": "12-15 19:40", "ts": 1797334801.0}, {"cat": "medicine", "cat_label": "🧬 医学科学", "source": "Medical Xpress", "title": "Using naturally occurring steroids to treat alcohol use disorder", "summary": "Treatments for alcohol use disorder have been on the market for 75 years. But current options \"are just modestly effective,\" laments Rajita Sinha, Ph.D., Foundations Fund Professor of Psychiatry and director of the Yale Stress Center (YSC)…", "link": "https://medicalxpress.com/news/2026-12-naturally-steroids-alcohol-disorder.html", "time": "12-15 19:20", "ts": 1797333602.0}, {"cat": "medicine", "cat_label": "🧬 医学科学", "source": "ScienceDaily Health", "title": "Simple amino acid supplement dramatically reduces Alzheimer’s damage in mice", "summary": "A naturally occurring amino acid that is inexpensive and widely available may hold unexpected promise in the fight against Alzheimer’s disease. Researchers from Kindai University discovered that oral administration of arginine reduced the…", "link": "https://www.sciencedaily.com/releases/2026/12/261214203101.htm", "time": "12-15 18:38", "ts": 1797331135.0}, {"cat": "medicine", "cat_label": "🧬 医学科学", "source": "STAT News", "title": "Opinion: Medical school should split into physician and surgery tracks", "summary": "\"At what point does mutual understanding between physicians and surgeons compromise foundational learning of each discipline?\"", "link": "https://www.statnews.com/2026/12/15/medical-school-physician-surgery-tracks-proposal/?utm_campaign=rss", "time": "12-15 17:30", "ts": 1797327000.0}, {"cat": "medicine", "cat_label": "🧬 医学科学", "source": "STAT News", "title": "Opinion: Medicare will end coverage of obesity drugs after 2027. It needs a new plan", "summary": "The Trump administration needs to fix Medicare’s approach to obesity drugs, a policy expert writes.", "link": "https://www.statnews.com/2026/12/15/medicare-obesity-drugs-coverage-glp-1-bridge-program/?utm_campaign=rss", "time": "12-15 17:30", "ts": 1797327000.0}, {"cat": "medicine", "cat_label": "🧬 医学科学", "source": "STAT News", "title": "STAT+: The nation’s biggest anti-weed advocate is playing the long game", "summary": "The nation’s most prominent critic of legalized marijuana is playing the long game: \"Not going to have a drug-free America tomorrow.\"", "link": "https://www.statnews.com/2026/12/15/kevin-sabet-profile-founder-smart-approaches-to-marijuana/?utm_campaign=rss", "time": "12-15 17:30", "ts": 1797327000.0}, {"cat": "medicine", "cat_label": "🧬 医学科学", "source": "STAT News", "title": "STAT+: Dupixent is a blockbuster drug. For a relative few, is it also risky?", "summary": "Dupixent is a blockbuster drug. For a relative few, is it also risky?", "link": "https://www.statnews.com/pharmalot/2026/12/15/dupixent-side-effects-lymphoma-lawsuits-ctcl-sanofi-regeneron/?utm_campaign=rss", "time": "12-15 17:30", "ts": 1797327000.0}, {"cat": "medicine", "cat_label": "🧬 医学科学", "source": "STAT News", "title": "STAT+: UnitedHealth wins dismissal of Medicare Advantage fraud lawsuit", "summary": "A judge has tossed out a federal lawsuit against UnitedHealth Group over Medicare Advantage payments, a major victory for the insurer.", "link": "https://www.statnews.com/2026/12/15/medicare-advantage-lawsuit-dismissal-unitedhealth-justice-department/?utm_campaign=rss", "time": "12-15 16:59", "ts": 1797325190.0}, {"cat": "medicine", "cat_label": "🧬 医学科学", "source": "STAT News", "title": "STAT+: AstraZeneca to buy Rhythm Pharmaceuticals for $10.1B upfront", "summary": "AstraZeneca is buying Rhythm Pharmaceuticals, the maker of a drug for rare forms of obesity, for $10.1 billion, expanding its rare disease portfolio.", "link": "https://www.statnews.com/2026/12/15/astrazeneca-acquires-rhythm-pharmaceuticals-obesity-imcivree/?utm_campaign=rss", "time": "12-15 16:39", "ts": 1797323986.0}, {"cat": "medicine", "cat_label": "🧬 医学科学", "source": "STAT News", "title": "STAT+: Sleuths sicced AI on a million papers. Now, a Nobel laureate’s work is in question", "summary": "Hundreds of peer-reviewed papers allegedly contained data created through random number generators but presented as the results of real experiments", "link": "https://www.statnews.com/2026/12/14/science-sleuths-using-ai-flag-nobel-winner-david-baker-paper/?utm_campaign=rss", "time": "12-15 11:52", "ts": 1797306720.0}, {"cat": "medicine", "cat_label": "🧬 医学科学", "source": "Nature", "title": "Retraction Note: In vivo base editing of Chd3 rescues behavioural abnormalities in mice", "summary": "Nature, Published online: 15 December 2026; doi:10.1038/s41586-026-11525-0 Retraction Note: In vivo base editing of Chd3 rescues behavioural abnormalities in mice", "link": "https://www.nature.com/articles/s41586-026-11525-0", "time": "12-15 08:00", "ts": 1797292800.0}, {"cat": "medicine", "cat_label": "🧬 医学科学", "source": "STAT News", "title": "Dual flu outbreaks in the Pacific Northwest raise risk of a worrisome gene swap", "summary": "Simultaneous outbreaks of seasonal and H5N1 bird flus in the Pacific Northwest heighten the risk of a reassortment event, experts warned.", "link": "https://www.statnews.com/2026/12/14/flu-virus-reassortment-warning-bird-flu-seasonal-flu-human-transmission/?utm_campaign=rss", "time": "12-15 06:32", "ts": 1797287521.0}, {"cat": "medicine", "cat_label": "🧬 医学科学", "source": "STAT News", "title": "STAT+: ASH highlights: Data on a drug for a rare blood vessel disorder and a look at ‘financial toxicity’", "summary": "Highlights from a hematology meeting include fresh data on a drug for a rare blood vessel disorder and Merck’s acquired treatment for chronic myeloid leukemia.", "link": "https://www.statnews.com/2026/12/14/ash-highlights-relay-therapeutics-financial-toxicity/?utm_campaign=rss", "time": "12-15 05:20", "ts": 1797283200.0}, {"cat": "medicine", "cat_label": "🧬 医学科学", "source": "STAT News", "title": "STAT+: Relay Therapeutics drug shrinks lesions in patients with rare blood vessel disorder", "summary": "Vascular anomalies, a rare blood vessel disorder, could get a second treatment if promising data from Relay holds up in an expanded trial.", "link": "https://www.statnews.com/2026/12/14/vascular-anomalies-blood-vessels-relay-therapeutics-zovegalisib-ash/?utm_campaign=rss", "time": "12-15 05:00", "ts": 1797282000.0}, {"cat": "space_energy", "cat_label": "⚡ 航天能源", "source": "Phys.org Science", "title": "What makes a pudding wobble? A closer look at the sugars in red seaweed", "summary": "Give a pudding a nudge and you might see red seaweed chemistry in action. Food makers use carrageenan from red seaweed to thicken dairy products and help desserts hold their shape. In one experiment at Tallinn University, Sanjida Humayun f…", "link": "https://phys.org/news/2026-12-pudding-closer-sugars-red-seaweed.html", "time": "12-15 21:20", "ts": 1797340806.0}, {"cat": "space_energy", "cat_label": "⚡ 航天能源", "source": "Phys.org Science", "title": "A massive galaxy cluster discovered in the early universe sets a new distance record", "summary": "The study of galaxy clusters reveals how large structures formed in the universe. Massive galaxies in the cores of local galaxy clusters are mostly \"quiet\" because they don't make new stars so often. Studies suggest that most of the star f…", "link": "https://phys.org/news/2026-12-massive-galaxy-cluster-early-universe.html", "time": "12-15 21:00", "ts": 1797339604.0}, {"cat": "space_energy", "cat_label": "⚡ 航天能源", "source": "Phys.org Science", "title": "Warmer waters may be expanding mahimahi habitat farther north", "summary": "Mahimahi are an iconic part of Hawaiʻi's fishing culture and local food systems, yet surprisingly little is known about their populations and distribution across the central North Pacific. A new study led by University of Hawaiʻi at Mānoa…", "link": "https://phys.org/news/2026-12-warmer-mahimahi-habitat-north.html", "time": "12-15 21:00", "ts": 1797339601.0}, {"cat": "space_energy", "cat_label": "⚡ 航天能源", "source": "Phys.org Science", "title": "Human activity is linked to less of a key wildlife resource in Ecuador's dry forests", "summary": "In the dry forests of Zapotillo, southern Ecuador, areas showing evidence of human activity contained approximately 52% fewer pieces of deadwood than areas where no such activity was observed. The finding comes from a study published in Tr…", "link": "https://phys.org/news/2026-12-human-linked-key-wildlife-resource.html", "time": "12-15 20:40", "ts": 1797338404.0}, {"cat": "space_energy", "cat_label": "⚡ 航天能源", "source": "Phys.org Science", "title": "Muslim women in Europe support gender equality and are as likely to vote as Muslim men, new study finds", "summary": "New research into political attitudes across Western Europe shows that Muslim women are as supportive of gender pay equality as ethnic-majority women and as likely to vote as Muslim men. The findings challenge stereotypes of Muslim-minorit…", "link": "https://phys.org/news/2026-12-muslim-women-europe-gender-equality.html", "time": "12-15 20:20", "ts": 1797337204.0}, {"cat": "space_energy", "cat_label": "⚡ 航天能源", "source": "Phys.org Science", "title": "YouTube stock influencers aren't just generating hype, research suggests", "summary": "From breakdowns of company stock performance to analyses of the latest corporate earnings reports, investment advice is just a click away on YouTube. Financial influencers offer everything from detailed company analysis to recommendations…", "link": "https://phys.org/news/2026-12-youtube-stock-generating-hype.html", "time": "12-15 20:00", "ts": 1797336003.0}, {"cat": "space_energy", "cat_label": "⚡ 航天能源", "source": "Phys.org Science", "title": "How invisible barriers shape our everyday journeys around cities", "summary": "When you're walking through a town or city, including your own, you'll undoubtedly encounter obstacles or know where they are and adjust your route accordingly. These could include a busy highway that cuts through a neighborhood or a river…", "link": "https://phys.org/news/2026-12-invisible-barriers-everyday-journeys-cities.html", "time": "12-15 20:00", "ts": 1797336001.0}, {"cat": "space_energy", "cat_label": "⚡ 航天能源", "source": "Phys.org Science", "title": "Farmers can earn more by rethinking how they use the land they already have", "summary": "Can farmers substantially increase their profits without new technologies, inputs or financial support? A randomized controlled trial (RCT) conducted by the Japan International Research Center for Agricultural Sciences (JIRCAS) and the Agr…", "link": "https://phys.org/news/2026-12-farmers-rethinking.html", "time": "12-15 19:40", "ts": 1797334804.0}, {"cat": "space_energy", "cat_label": "⚡ 航天能源", "source": "Phys.org Science", "title": "Hotter Australia faces fire, floods and drought", "summary": "Australia is \"virtually certain\" to get hotter in the coming years, stoking longer wildfires while worsening droughts and marine heat waves that leach life from coral reefs, a milestone climate report warned on Tuesday.", "link": "https://phys.org/news/2026-12-hotter-australia-drought.html", "time": "12-15 19:20", "ts": 1797333604.0}, {"cat": "space_energy", "cat_label": "⚡ 航天能源", "source": "Phys.org Science", "title": "Europeans to allocate first funds for own space program", "summary": "European nations are set to allocate an initial budget for their human spaceflight program on Tuesday, a symbolic milestone for a continent that has never sent astronauts up independently.", "link": "https://phys.org/news/2026-12-europeans-allocate-funds-space.html", "time": "12-15 19:00", "ts": 1797332401.0}, {"cat": "space_energy", "cat_label": "⚡ 航天能源", "source": "NASA Breaking News", "title": "APOD: 2026 December 15 – Filaments on the Rotating Sun", "summary": "APOD Science APOD APOD: 2026 December 15 –… Today’s APOD Archive Submissions Index Search Calendar RSS Education About Discuss APOD Astronomy Picture of the Day Discover the cosmos! Each day a different image or photograph of our fascinati…", "link": "https://science.nasa.gov/image-article/apod-2026-december-15-filaments-on-the-rotating-sun/", "time": "12-15 13:05", "ts": 1797311100.0}, {"cat": "space_energy", "cat_label": "⚡ 航天能源", "source": "NASA Breaking News", "title": "Many Shades of Lake Magadi", "summary": "The hypersaline lake in southern Kenya displays various pinks, greens, and reds.", "link": "https://science.nasa.gov/earth/earth-observatory/many-shades-of-lake-magadi/", "time": "12-15 13:01", "ts": 1797310860.0}, {"cat": "space_energy", "cat_label": "⚡ 航天能源", "source": "CleanTechnica", "title": "Is Rivian Approaching Autonomy Better Than Tesla Is?", "summary": "Following Rivian AI Day 2026 as well as recent Tesla advancements in “Full Self Driving,” there are some questions about how good Rivian’s Point-to-Point Driving Assist will be, how it will evolve over time, and how it will compare to Tesl…", "link": "https://cleantechnica.com/2026/12/14/is-rivian-approaching-autonomy-better-than-tesla-is/", "time": "12-15 12:35", "ts": 1797309357.0}, {"cat": "space_energy", "cat_label": "⚡ 航天能源", "source": "CleanTechnica", "title": "The EU Can Meet Its First Aviation Targets on Sustainable Synthetic Fuels, New Global Analysis Suggests", "summary": "A new T&E study finds that announced global production capacity for synthetic sustainable aviation fuels projects (also called e-SAF or e-kerosene) has grown by almost 30% since June 2025, with 20 new large scale projects in less than two…", "link": "https://cleantechnica.com/2026/12/14/the-eu-can-meet-its-first-aviation-targets-on-sustainable-synthetic-fuels-new-global-analysis-suggests/", "time": "12-15 11:47", "ts": 1797306425.0}, {"cat": "space_energy", "cat_label": "⚡ 航天能源", "source": "CleanTechnica", "title": "7 Solar Facts Every New Policymaker Needs to Know", "summary": "The 2026 midterm elections brought a wave of new state and federal lawmakers who campaigned specifically on addressing the rising cost of electricity. The candidates who championed solar and storage now have an opportunity to use America’s…", "link": "https://cleantechnica.com/2026/12/14/7-solar-facts-every-new-policymaker-needs-to-know/", "time": "12-15 10:14", "ts": 1797300844.0}, {"cat": "space_energy", "cat_label": "⚡ 航天能源", "source": "CleanTechnica", "title": "The World’s Craziest EV Is Back, And It’s More EV Than Ever", "summary": "EVeryone is EVited!\" is the only all-electric float in the 2027 Tournament of Roses Parade, a labor of love by volunteers with the LCFTRA community organization in the city of La Cañada Flintridge, California. The post The World’s Craziest…", "link": "https://cleantechnica.com/2026/12/14/evs-electric-float-rose-parade-football-california/", "time": "12-15 09:38", "ts": 1797298731.0}, {"cat": "space_energy", "cat_label": "⚡ 航天能源", "source": "CleanTechnica", "title": "The Decline of the ICE Industry: Is the Tipping Point Closer Than We Think?", "summary": "I would argue that the tipping point for full transition to electric vehicles has already been reached — just not everywhere. A Facebook post sharing a YouTube video has provoked an interesting conversation amongst my fellow electric vehic…", "link": "https://cleantechnica.com/2026/12/14/the-decline-of-the-ice-industry-is-the-tipping-point-closer-than-we-think/", "time": "12-15 09:15", "ts": 1797297354.0}, {"cat": "space_energy", "cat_label": "⚡ 航天能源", "source": "CleanTechnica", "title": "EU–UK TCA Rules of Origin: Europe Cannot Build a Battery Industry While Weakening the Rules Designed to Support It", "summary": "A joint letter from T&E, European Metals, and Cefic calls for no further delays to the EU–UK TCA rules of origin for EVs and batteries. Europe’s battery materials producers committed substantial capital to European production capacity, res…", "link": "https://cleantechnica.com/2026/12/14/eu-uk-tca-rules-of-origin-europe-cannot-build-a-battery-industry-while-weakening-the-rules-designed-to-support-it/", "time": "12-15 08:40", "ts": 1797295215.0}]};
+    window.__ARCHIVE_INDEX__ = [{"date": "2026-12-15", "headline": "2026年12月15日全球早报：G20迈阿密峰会聚焦能源安全与AI地缘博弈，俄乌开启战争以来最大规模战俘交换，全球主要股市集体承压下挫，金银价格强势走高。", "generated_at": "2026-12-15 21:32 (北京时间)"}];
+
+    const state = {
+      data: window.__INITIAL_BRIEFING__,
+      archive: window.__ARCHIVE_INDEX__ || [],
+      activeSection: "all",
+      marketGroup: "全部",
+      wireCat: "all",
+      wireLimit: 30,
+      query: "",
+      colorMode: localStorage.getItem("gb_color") || "cn",
+      theme: localStorage.getItem("gb_theme") || "light",
+    };
+
+    function esc(str) {
+      if (str === null || str === undefined) return "";
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    function applyTheme() {
+      document.documentElement.setAttribute("data-theme", state.theme);
+      document.getElementById("theme-toggle").textContent = state.theme === "dark" ? "☀️" : "🌙";
+      document.body.classList.toggle("color-cn", state.colorMode === "cn");
+      document.body.classList.toggle("color-intl", state.colorMode === "intl");
+      document.getElementById("color-toggle").textContent = state.colorMode === "cn" ? "红涨绿跌" : "绿涨红跌";
+    }
+
+    function renderDateSelector() {
+      const sel = document.getElementById("date-select");
+      const list = state.archive.length ? state.archive : [{ date: state.data.date, headline: "" }];
+      sel.innerHTML = list
+        .map(item => `<option value="${esc(item.date)}" ${item.date === state.data.date ? "selected" : ""}>📅 ${esc(item.date)}</option>`)
+        .join("");
+    }
+
+    function renderHero() {
+      const d = state.data;
+      const b = d.briefing || {};
+      const stats = d.stats || {};
+      const totalArticles = (b.sections || []).reduce((acc, s) => acc + (s.items || []).length, 0);
+      const keywords = (b.keywords || []).map(k =>
+        `<span class="keyword-chip" data-kw="${esc(k)}"># ${esc(k)}</span>`
+      ).join("");
+
+      document.getElementById("hero-section").innerHTML = `
+        <div class="hero-meta">
+          <span class="meta-pill accent">📅 ${esc(d.date)}</span>
+          <span class="meta-pill">🕒 ${esc(d.generated_at)}</span>
+          <span class="meta-pill">📡 ${stats.succeeded_sources || 0} 个全球信源</span>
+          <span class="meta-pill">📰 ${totalArticles} 篇 AI 深度报道 · ${stats.total_items || 0} 条原始情报</span>
+          <span class="meta-pill">🤖 ${esc(d.engine || "AI")}</span>
+        </div>
+        <h1 class="hero-headline">${esc(b.headline || "全球每日情报晨报")}</h1>
+        <div class="keyword-row">${keywords}</div>
+      `;
+
+      document.querySelectorAll(".keyword-chip").forEach(el => {
+        el.addEventListener("click", () => {
+          const kw = el.getAttribute("data-kw");
+          const input = document.getElementById("global-search");
+          input.value = state.query === kw ? "" : kw;
+          state.query = input.value.trim();
+          state.activeSection = "all";
+          renderAllSections();
+        });
+      });
+    }
+
+    function renderNavStrip() {
+      const sections = (state.data.briefing && state.data.briefing.sections) || [];
+      const pills = [
+        { id: "all", label: "🏠 全部总览" },
+        { id: "markets", label: "📈 20项全球行情" },
+        ...sections.map(s => ({ id: s.id, label: `${s.icon || "📌"} ${s.title}` })),
+        { id: "quake_watch", label: "🌋 震情与今日关注" },
+        { id: "wire", label: `📚 原始情报库 (${(state.data.raw_wire || []).length})` },
+      ];
+      const nav = document.getElementById("nav-strip");
+      nav.innerHTML = pills
+        .map(p => `<button class="nav-pill ${state.activeSection === p.id ? "active" : ""}" data-sec="${esc(p.id)}">${esc(p.label)}</button>`)
+        .join("");
+      nav.querySelectorAll(".nav-pill").forEach(btn => {
+        btn.addEventListener("click", () => {
+          state.activeSection = btn.getAttribute("data-sec");
+          renderNavStrip();
+          renderVisibility();
+          window.scrollTo({ top: document.getElementById("nav-strip").offsetTop - 64, behavior: "smooth" });
+        });
+      });
+    }
+
+    function renderHighlights() {
+      const list = ((state.data.briefing && state.data.briefing.top_highlights) || []).filter(matchesQueryObj);
+      const el = document.getElementById("sec-highlights");
+      if (!list.length) {
+        el.style.display = "none";
+        return;
+      }
+      el.style.display = "";
+      el.innerHTML = `
+        <div class="panel-header">
+          <div class="panel-title">✨ 今日必读焦点</div>
+          <span style="font-size:0.8rem;color:var(--text-muted)">30 秒掌握隔夜全球主线</span>
+        </div>
+        <div class="highlights-grid">
+          ${list.map((h, i) => `
+            <article class="highlight-card">
+              <div class="hl-top">
+                <span class="badge badge-accent">${esc(h.tag || "焦点")}</span>
+                <span class="hl-num">0${i + 1}</span>
+              </div>
+              <div class="hl-title">${esc(h.title)}</div>
+              <div class="hl-brief">${esc(h.brief)}</div>
+              ${h.url ? `<a class="hl-link" href="${esc(h.url)}" target="_blank" rel="noopener">查看原始报道 ↗</a>` : ""}
+            </article>
+          `).join("")}
+        </div>
+      `;
+    }
+
+    function renderMarkets() {
+      const markets = state.data.markets || [];
+      const groups = ["全部", ...Array.from(new Set(markets.map(m => m.group)))];
+      const filtered = state.marketGroup === "全部" ? markets : markets.filter(m => m.group === state.marketGroup);
+      const commentary = (state.data.briefing && state.data.briefing.market_commentary) || "";
+
+      const el = document.getElementById("sec-markets");
+      el.innerHTML = `
+        <div class="panel-header">
+          <div class="panel-title">📈 全球跨市场行情看板 <span style="font-size:0.82rem;font-weight:500;color:var(--text-muted)">(${markets.length} 项指标)</span></div>
+          <div class="sub-tabs" id="mkt-tabs">
+            ${groups.map(g => `<button class="sub-tab ${state.marketGroup === g ? "active" : ""}" data-grp="${esc(g)}">${esc(g)}</button>`).join("")}
+          </div>
+        </div>
+        <div class="market-grid">
+          ${filtered.map(q => {
+            const cls = q.change_pct > 0 ? "up" : (q.change_pct < 0 ? "down" : "flat");
+            const arrow = q.change_pct > 0 ? "▲" : (q.change_pct < 0 ? "▼" : "•");
+            const sign = q.change_pct > 0 ? "+" : "";
+            return `
+              <div class="mkt-card">
+                <div class="mkt-top">
+                  <span class="mkt-name">${esc(q.name)}</span>
+                  <span class="mkt-group">${esc(q.group)}</span>
+                </div>
+                <div class="mkt-price">${esc(q.price)}<span class="mkt-unit">${esc(q.unit)}</span></div>
+                <div class="mkt-bottom">
+                  <span class="mkt-change ${cls}">${arrow} ${sign}${esc(q.change_pct)}%</span>
+                  <span class="mkt-date">${esc(q.trade_date)}</span>
+                </div>
+              </div>
+            `;
+          }).join("")}
+        </div>
+        ${commentary ? `<div class="market-commentary"><strong>💡 AI 跨市场联动复盘：</strong>${esc(commentary)}</div>` : ""}
+      `;
+
+      el.querySelectorAll("#mkt-tabs .sub-tab").forEach(btn => {
+        btn.addEventListener("click", () => {
+          state.marketGroup = btn.getAttribute("data-grp");
+          renderMarkets();
+        });
+      });
+    }
+
+    function matchesQueryObj(obj) {
+      if (!state.query) return true;
+      const q = state.query.toLowerCase();
+      return JSON.stringify(obj).toLowerCase().includes(q);
+    }
+
+    function importanceBadge(imp) {
+      if (imp === "重大") return `<span class="badge badge-high">🔥 重大</span>`;
+      if (imp === "趋势") return `<span class="badge badge-trend">🧭 趋势</span>`;
+      return `<span class="badge badge-mid">📌 ${esc(imp || "关注")}</span>`;
+    }
+
+    function renderEditorialSections() {
+      const sections = (state.data.briefing && state.data.briefing.sections) || [];
+      const container = document.getElementById("editorial-sections");
+      container.innerHTML = sections.map(sec => {
+        const items = (sec.items || []).filter(matchesQueryObj);
+        const hiddenByTab = state.activeSection !== "all" && state.activeSection !== sec.id;
+        const hiddenBySearch = state.query && items.length === 0;
+        const displayStyle = (hiddenByTab || hiddenBySearch) ? "display:none" : "";
+
+        return `
+          <section class="panel editorial-sec" data-sec-id="${esc(sec.id)}" style="${displayStyle}">
+            <div class="panel-header">
+              <div class="panel-title">${esc(sec.icon || "📌")} ${esc(sec.title)} <span style="font-size:0.82rem;font-weight:500;color:var(--text-muted)">(${items.length} 篇深度报道)</span></div>
+            </div>
+            ${sec.lead ? `<div class="panel-lead">${esc(sec.lead)}</div>` : ""}
+            ${items.length ? `
+              <div class="articles-grid">
+                ${items.map(it => `
+                  <article class="article-card">
+                    <div class="article-tags">
+                      ${importanceBadge(it.importance)}
+                      ${it.region ? `<span class="badge badge-muted">${esc(it.region)}</span>` : ""}
+                    </div>
+                    <h3 class="article-title">${esc(it.title)}</h3>
+                    <p class="article-summary">${esc(it.summary)}</p>
+                    <div class="source-links">
+                      ${(it.sources || []).map(s =>
+                        s.url
+                          ? `<a class="source-pill" href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.name || "原文")} ↗</a>`
+                          : `<span class="badge badge-muted">${esc(s.name || "")}</span>`
+                      ).join("")}
+                    </div>
+                  </article>
+                `).join("")}
+              </div>
+            ` : `<div class="empty-state">本板块暂无匹配内容</div>`}
+          </section>
+        `;
+      }).join("");
+    }
+
+    function renderQuakesAndWatch() {
+      const quakes = (state.data.earthquakes || []).filter(matchesQueryObj);
+      const watch = ((state.data.briefing && state.data.briefing.today_watch) || []).filter(matchesQueryObj);
+
+      document.getElementById("sec-quakes").innerHTML = `
+        <div class="panel-header">
+          <div class="panel-title">🌋 全球地震实时监测 (USGS M4.5+)</div>
+          <span style="font-size:0.78rem;color:var(--text-muted)">过去 ${state.data.lookback_hours || 24}h · 共 ${quakes.length} 次</span>
+        </div>
+        ${quakes.length ? `
+          <div class="quake-list">
+            ${quakes.slice(0, 10).map(q => {
+              const cls = q.magnitude >= 6.0 ? "mag-severe" : (q.magnitude >= 5.0 ? "mag-mod" : "mag-light");
+              return `
+                <div class="quake-row">
+                  <div class="quake-mag ${cls}">M${esc(q.magnitude)}</div>
+                  <div class="quake-info">
+                    <div class="quake-place">${esc(q.place)}</div>
+                    <div class="quake-meta">
+                      北京时间 ${esc(q.time_bjt)} · 深度 ${q.depth_km !== null ? esc(q.depth_km) + "km" : "未知"}
+                      ${q.tsunami_alert ? ' · <strong style="color:var(--crimson)">⚠️ 海啸预警</strong>' : ""}
+                    </div>
+                  </div>
+                  ${q.link ? `<a class="source-pill" href="${esc(q.link)}" target="_blank" rel="noopener">详情 ↗</a>` : ""}
+                </div>
+              `;
+            }).join("")}
+          </div>
+        ` : `<div class="empty-state">过去 24 小时无 M4.5+ 显著地震记录</div>`}
+      `;
+
+      document.getElementById("sec-watch").innerHTML = `
+        <div class="panel-header">
+          <div class="panel-title">📅 今日重点关注与议程</div>
+        </div>
+        ${watch.length ? `
+          <div class="watch-list">
+            ${watch.map(w => `
+              <div class="watch-item">
+                <div class="watch-topic">${esc(w.topic)}</div>
+                <div class="watch-detail">${esc(w.detail)}</div>
+              </div>
+            `).join("")}
+          </div>
+        ` : `<div class="empty-state">暂无特别议程</div>`}
+      `;
+    }
+
+    function renderWire() {
+      const wire = state.data.raw_wire || [];
+      const catCounts = {};
+      const catLabels = { all: `全部 (${wire.length})` };
+      wire.forEach(item => {
+        catCounts[item.cat] = (catCounts[item.cat] || 0) + 1;
+        catLabels[item.cat] = item.cat_label;
+      });
+      const cats = ["all", ...Object.keys(catCounts)];
+
+      const filtered = wire.filter(item => {
+        if (state.wireCat !== "all" && item.cat !== state.wireCat) return false;
+        if (state.query) {
+          const q = state.query.toLowerCase();
+          return (
+            (item.title || "").toLowerCase().includes(q) ||
+            (item.summary || "").toLowerCase().includes(q) ||
+            (item.source || "").toLowerCase().includes(q)
+          );
+        }
+        return true;
+      });
+
+      const shown = filtered.slice(0, state.wireLimit);
+      const el = document.getElementById("sec-wire");
+      el.innerHTML = `
+        <div class="panel-header">
+          <div class="panel-title">📚 全球原始情报流 <span style="font-size:0.82rem;font-weight:500;color:var(--text-muted)">(共 ${filtered.length} 条可直达原文)</span></div>
+        </div>
+        <div class="sub-tabs" id="wire-tabs" style="margin-bottom:14px">
+          ${cats.map(c => {
+            const label = c === "all" ? catLabels.all : `${catLabels[c]} (${catCounts[c]})`;
+            return `<button class="sub-tab ${state.wireCat === c ? "active" : ""}" data-cat="${esc(c)}">${esc(label)}</button>`;
+          }).join("")}
+        </div>
+        ${shown.length ? `
+          <div class="wire-list">
+            ${shown.map(it => `
+              <div class="wire-row">
+                <span class="wire-cat">${esc(it.cat_label)}</span>
+                <div class="wire-main">
+                  <a class="wire-title" href="${esc(it.link)}" target="_blank" rel="noopener">${esc(it.title)} ↗</a>
+                  ${it.summary ? `<div class="wire-summary">${esc(it.summary)}</div>` : ""}
+                  <div class="wire-meta">
+                    <span>📡 ${esc(it.source)}</span>
+                    <span>🕒 ${esc(it.time)}</span>
+                  </div>
+                </div>
+              </div>
+            `).join("")}
+          </div>
+          ${filtered.length > shown.length ? `<button class="load-more-btn" id="wire-more">展开更多原始情报（剩余 ${filtered.length - shown.length} 条）</button>` : ""}
+        ` : `<div class="empty-state">没有找到匹配的原始情报</div>`}
+      `;
+
+      el.querySelectorAll("#wire-tabs .sub-tab").forEach(btn => {
+        btn.addEventListener("click", () => {
+          state.wireCat = btn.getAttribute("data-cat");
+          state.wireLimit = 30;
+          renderWire();
+        });
+      });
+      const moreBtn = document.getElementById("wire-more");
+      if (moreBtn) {
+        moreBtn.addEventListener("click", () => {
+          state.wireLimit += 40;
+          renderWire();
+        });
+      }
+    }
+
+    function renderVisibility() {
+      const s = state.activeSection;
+      document.getElementById("sec-highlights").style.display = s === "all" ? "" : "none";
+      document.getElementById("sec-markets").style.display = (s === "all" || s === "markets") ? "" : "none";
+      document.getElementById("sec-quake-watch").style.display = (s === "all" || s === "quake_watch") ? "" : "none";
+      document.getElementById("sec-wire").style.display = (s === "all" || s === "wire") ? "" : "none";
+      renderEditorialSections();
+    }
+
+    function renderFooter() {
+      const d = state.data;
+      document.getElementById("footer-info").textContent =
+        `🌍 全球情报晨报 · 自动生成于 ${d.generated_at} · 覆盖 ${d.stats?.succeeded_sources || 0} 个全球权威信源 · 由 GitHub Actions + Gemini 全自动驱动`;
+    }
+
+    function renderAllSections() {
+      renderHero();
+      renderNavStrip();
+      renderHighlights();
+      renderMarkets();
+      renderEditorialSections();
+      renderQuakesAndWatch();
+      renderWire();
+      renderVisibility();
+      renderFooter();
+    }
+
+    async function loadDate(dateStr) {
+      if (dateStr === window.__INITIAL_BRIEFING__.date) {
+        state.data = window.__INITIAL_BRIEFING__;
+        state.wireLimit = 30;
+        renderDateSelector();
+        renderAllSections();
+        return;
+      }
+      try {
+        const resp = await fetch(`data/${encodeURIComponent(dateStr)}.json`);
+        if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+        state.data = await resp.json();
+        state.wireLimit = 30;
+        renderDateSelector();
+        renderAllSections();
+      } catch (err) {
+        alert(`加载 ${dateStr} 历史早报失败（本地 file:// 模式下仅支持查看当日内嵌版，部署到 GitHub Pages 后可自由翻阅过去 30 天归档）：${err}`);
+        renderDateSelector();
+      }
+    }
+
+    // Event wiring
+    document.getElementById("theme-toggle").addEventListener("click", () => {
+      state.theme = state.theme === "dark" ? "light" : "dark";
+      localStorage.setItem("gb_theme", state.theme);
+      applyTheme();
+    });
+
+    document.getElementById("color-toggle").addEventListener("click", () => {
+      state.colorMode = state.colorMode === "cn" ? "intl" : "cn";
+      localStorage.setItem("gb_color", state.colorMode);
+      applyTheme();
+    });
+
+    document.getElementById("global-search").addEventListener("input", (e) => {
+      state.query = e.target.value.trim();
+      state.wireLimit = 30;
+      renderHighlights();
+      renderEditorialSections();
+      renderQuakesAndWatch();
+      renderWire();
+    });
+
+    document.getElementById("date-select").addEventListener("change", (e) => {
+      const target = e.target.value;
+      const url = new URL(window.location.href);
+      if (url.protocol.startsWith("http")) {
+        url.searchParams.set("date", target);
+        window.history.replaceState({}, "", url);
+      }
+      loadDate(target);
+    });
+
+    window.addEventListener("scroll", () => {
+      const h = document.documentElement;
+      const pct = (h.scrollTop / (h.scrollHeight - h.clientHeight || 1)) * 100;
+      document.getElementById("progress-bar").style.width = `${Math.min(100, Math.max(0, pct))}%`;
+    });
+
+    // Init
+    applyTheme();
+    renderDateSelector();
+    renderAllSections();
+
+    // Support ?date=YYYY-MM-DD deep link from WeCom push
+    const params = new URLSearchParams(window.location.search);
+    const reqDate = params.get("date");
+    if (reqDate && reqDate !== state.data.date && window.location.protocol.startsWith("http")) {
+      loadDate(reqDate);
+    }
+  </script>
+</body>
+</html>

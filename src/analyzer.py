@@ -1,96 +1,186 @@
-"""LLM briefing synthesizer supporting Gemini, GitHub Models (free), and OpenAI-compatible APIs."""
+"""Structured LLM briefing synthesizer for rich Web UI + concise WeChat digest."""
 
 from __future__ import annotations
 
+import json
 import logging
-from typing import List, Tuple
+import re
+from typing import Any, Dict, List, Optional, Tuple
 
 from .config import Settings
 from .fetchers import BriefingData, EarthquakeItem, MarketQuote, NewsItem
 
 logger = logging.getLogger(__name__)
 
-SYSTEM_PROMPT = """你是一位服务于高要求个人读者的全球情报主编，每天早晨 07:00（北京时间）为读者撰写一份 3–5 分钟可读完的高密度《全球每日早报》。
+JSON_SYSTEM_PROMPT = """你是一家顶级全球情报数字晨报（对标 The Economist Espresso + Bloomberg Morning Briefing）的总编辑。
+每天早晨为高要求读者输出一份「深度 + 广度兼具、零幻觉、全中文」的结构化 JSON 全球早报，用于在精美交互式网页端阅读。
 
-你必须严格遵守以下 5 条编辑铁律：
-1. **去重聚类**：同一重大事件若被多家媒体重复报道，必须合并为一条，提炼核心事实、进展与各方态度，不要重复罗列。
-2. **拒绝流水账**：
-   - 金融板块必须把“昨夜指数/黄金/原油/美债/BTC 的真实涨跌数字”与“背后的宏观数据、政策表态或财报事件”关联起来，解释涨跌原因。
-   - 科技与医学板块必须用通俗易懂的中文讲清楚“突破点是什么 + 现实意义/影响是什么”，避免照搬英文学术腔。
-3. **严格防幻觉（最高优先级）**：
-   - 所有震级、震源深度、涨跌幅、点位、汇率、时间必须**严格来自我提供的采集数据**，绝不编造、补全或猜测未给出的数字或事件。
-   - 重要新闻请在句末附带原始链接，格式为 `[来源](URL)`；如果某板块在过去 24 小时确实无重大突发（如无显著强震），请如实简短说明。
-4. **中文与移动端友好排版**：
-   - 全部输出为简体中文（专有名词、公司/机构缩写、论文或产品名可保留英文）。
-   - 控制总篇幅在 **1000–1600 中文字**，适合手机微信 3–5 分钟快速扫读，每条用简明要点符号 `- ` 呈现，善用重点加粗，避免冗长段落。
-5. **固定 5 大板块结构（标题必须原样保留）**：
-   - 顶部先写一行标题：`🌍 全球每日早报｜YYYY-MM-DD（北京时间）` 和一句 40 字以内的「今日一句话总览」。
-   - 随后严格按以下 5 个二级标题顺序输出：
-     ## 🔴 睡眠期间重大突发（政治 / 冲突 / 地震灾害）
-     ## 📈 全球市场与股市涨跌复盘
-     ## 🤖 科技与 AI 新动向
-     ## 🧬 医学与生命科学进展
-     ## 📅 今日重点关注（财报 / 经济数据 / 议程）
-   - 在 `📅 今日重点关注` 中，仅提炼采集材料中明确提到今日/即将发生的会议、财报、政策节点、科学或地缘议程；若采集材料中未明确列出具体时间表，则结合昨夜主线给出 2–3 条今日值得跟踪的观察点，不要凭空编造具体财报或数据发布时间。
+你必须严格遵守以下编辑铁律：
+1. **广度覆盖、深度聚类**：
+   - 必须充分吸收全部 7 大领域材料，输出 **6 个深度板块**，每个板块精选 **5 到 7 条**高价值报道（总计 30–40 条深度中文新闻，信息量充沛、视角多元，兼顾欧美、中东、亚太与中国视角）。
+   - 同一重大事件若被多家媒体报道，合并为一条，同时列出多个来源链接，提炼核心事实、分歧与后续影响。
+2. **拒绝流水账，强调因果与意义**：
+   - 金融板块必须把昨夜美股/亚太/欧股/黄金/原油/美债/BTC 的**真实涨跌数字**与背后的宏观政策、财报、评级调整或地缘事件关联起来做因果复盘。
+   - 科技、AI、医学、航天能源板块必须用通俗清晰的中文讲清“技术突破点是什么 + 对产业或现实生活意味着什么”。
+3. **绝对防幻觉（最高红线）**：
+   - 所有震级、深度、点位、涨跌幅、汇率、金额与链接必须**严格来自我提供的采集数据**，严禁编造数字或 URL。
+   - 每条报道的 `sources` 中只能填写我提供的真实 `url` 和 `name`。
+4. **严格 JSON 输出**：
+   - 只输出一个合法的 JSON 对象，不要输出任何额外解释文字或 Markdown 代码块以外的内容。
+   - 全部正文使用地道、干练的简体中文（公司、机构、人名或模型/论文缩写可保留英文）。
+
+你必须严格按照以下 JSON Schema 输出：
+{
+  "headline": "一句 40–75 字的今日全球核心洞察总览，点出今日最重要的 2–3 条主线",
+  "keywords": ["热词1", "热词2", "热词3", "热词4", "热词5"],
+  "top_highlights": [
+    {
+      "tag": "地缘/财经/AI/医药/亚太",
+      "title": "精炼中文标题（18–32字）",
+      "brief": "一句 35–60 字核心摘要",
+      "url": "最权威的一条原始链接"
+    }
+  ],
+  "market_commentary": "120–200 字全球跨市场总复盘：串讲美股、亚太、欧股、金油、美债与加密资产的联动逻辑和核心驱动因素",
+  "sections": [
+    {
+      "id": "world",
+      "icon": "🔴",
+      "title": "国际政治与地缘冲突",
+      "lead": "40–70 字本板块一句话趋势导读",
+      "items": [
+        {
+          "title": "精炼中文标题",
+          "importance": "重大 | 关注 | 趋势",
+          "region": "欧美/中东/俄乌/拉美/全球 等简短地区或子领域标签",
+          "summary": "80–150 字深度中文报道：交代背景、最新进展、各方立场及影响",
+          "sources": [{"name": "来源名", "url": "https://..."}]
+        }
+      ]
+    },
+    {
+      "id": "asia_china",
+      "icon": "🇨🇳",
+      "title": "中国与亚太焦点",
+      "lead": "...",
+      "items": [...]
+    },
+    {
+      "id": "finance",
+      "icon": "📈",
+      "title": "全球金融与商业深度复盘",
+      "lead": "...",
+      "items": [...]
+    },
+    {
+      "id": "tech_ai",
+      "icon": "🤖",
+      "title": "科技、AI 与硬核工程",
+      "lead": "...",
+      "items": [...]
+    },
+    {
+      "id": "medicine",
+      "icon": "🧬",
+      "title": "医学与生命科学进展",
+      "lead": "...",
+      "items": [...]
+    },
+    {
+      "id": "space_energy",
+      "icon": "⚡",
+      "title": "航天、能源与前沿科学",
+      "lead": "...",
+      "items": [...]
+    }
+  ],
+  "today_watch": [
+    {
+      "topic": "关注主题（如某重要财报/政策/地缘节点）",
+      "detail": "40–80 字说明为何值得今日持续跟踪"
+    }
+  ]
+}
 """
 
 
-def _format_news_block(title: str, items: List[NewsItem]) -> str:
-    if not items:
-        return f"### {title}\n（本次未采集到过去时间窗口内的新条目）\n"
-    lines = [f"### {title}（共 {len(items)} 条）"]
-    for idx, item in enumerate(items, 1):
+def _format_news_block(title: str, items: List[NewsItem], cap: int) -> str:
+    subset = items[:cap]
+    if not subset:
+        return f"### {title}\n（暂无新条目）\n"
+    lines = [f"### {title}（提供 {len(subset)} 条）"]
+    for idx, item in enumerate(subset, 1):
         summary_part = f" | 摘要: {item.summary}" if item.summary else ""
         lines.append(
-            f"{idx}. [{item.source}] ({item.published_bjt}) {item.title}{summary_part} | 链接: {item.link}"
+            f"{idx}. [{item.source}] ({item.published_bjt}) {item.title}{summary_part} | URL: {item.link}"
         )
     return "\n".join(lines) + "\n"
 
 
 def _format_quakes_block(quakes: List[EarthquakeItem]) -> str:
     if not quakes:
-        return "### USGS 全球地震（过去 24h M4.5+）\n（过去 24 小时无 M4.5 及以上地震记录或接口暂不可用）\n"
+        return "### USGS 全球地震（过去 24h M4.5+）\n（过去 24 小时无 M4.5+ 记录）\n"
     lines = [f"### USGS 全球地震（共 {len(quakes)} 条，按震级降序）"]
-    for idx, q in enumerate(quakes, 1):
+    for idx, q in enumerate(quakes[:12], 1):
         depth = f"深度 {q.depth_km}km" if q.depth_km is not None else "深度未知"
         tsunami = "⚠️海啸预警" if q.tsunami_alert else "无海啸预警"
         lines.append(
-            f"{idx}. M{q.magnitude} | {q.place} | {depth} | {tsunami} | 北京时间 {q.time_bjt} | 链接: {q.link}"
+            f"{idx}. M{q.magnitude} | {q.place} | {depth} | {tsunami} | 北京时间 {q.time_bjt} | URL: {q.link}"
         )
     return "\n".join(lines) + "\n"
 
 
 def _format_market_block(quotes: List[MarketQuote]) -> str:
     if not quotes:
-        return "### 全球主要市场行情\n（行情数据暂不可用）\n"
-    lines = ["### 全球主要市场最新收盘/实时行情（yfinance）"]
+        return "### 全球主要市场行情\n（行情暂不可用）\n"
+    lines = ["### 全球 20 项主要市场行情（yfinance）"]
     for q in quotes:
         sign = "+" if q.change >= 0 else ""
         unit = f" {q.unit}" if q.unit else ""
         lines.append(
             f"- [{q.group}] {q.name} ({q.symbol}): {q.price}{unit} "
-            f"({sign}{q.change}, {sign}{q.change_pct}%) | 最新交易日: {q.trade_date}"
+            f"({sign}{q.change}, {sign}{q.change_pct}%) | 交易日: {q.trade_date}"
         )
     return "\n".join(lines) + "\n"
 
 
 def build_user_prompt(data: BriefingData) -> str:
-    """Serialize fetched multi-source data into a compact, structured prompt."""
+    """Serialize expanded multi-source data into a rich prompt for deep JSON synthesis."""
     sections = [
-        f"生成时间：{data.generated_at_bjt}",
-        f"回溯时间窗口：过去 {data.lookback_hours} 小时",
-        "以下是本次自动采集的原始事实材料，请严格基于这些材料撰写今日《全球每日早报》：\n",
-        _format_news_block("1. 国际政治 / 战争 / 突发新闻", data.world_news),
+        f"日期：{data.date_bjt} | 生成时间：{data.generated_at_bjt} | 时间窗口：过去 {data.lookback_hours} 小时",
+        "请严格基于以下多源采集数据，生成符合 Schema 的深度中文 JSON 早报（每个板块 5–7 条，top_highlights 5 条，today_watch 4–5 条）：\n",
+        _format_news_block("1. 国际政治 / 战争 / 全球突发", data.world_news, cap=32),
+        _format_news_block("2. 中国与亚太焦点", data.asia_china_news, cap=24),
         _format_quakes_block(data.earthquakes),
-        _format_news_block("2. 全球自然灾害预警 (GDACS)", data.disaster_alerts),
+        _format_news_block("3. 全球自然灾害速报", data.disaster_alerts, cap=8),
         _format_market_block(data.market_quotes),
-        _format_news_block("3. 财经与市场快讯", data.finance_news),
-        _format_news_block("4. 科技与 AI 媒体动态", data.tech_news),
-        _format_news_block("5. Hacker News 高热度讨论", data.hn_stories),
-        _format_news_block("6. arXiv AI/NLP 最新论文", data.arxiv_papers),
-        _format_news_block("7. 医学与生命科学动态", data.medicine_news),
+        _format_news_block("4. 金融与宏观商业快讯", data.finance_news, cap=28),
+        _format_news_block("5. 科技与 AI 媒体", data.tech_news, cap=24),
+        _format_news_block("6. Hacker News 高热度讨论", data.hn_stories, cap=12),
+        _format_news_block("7. Hugging Face 每日热门 AI 论文", data.hf_papers, cap=8),
+        _format_news_block("8. arXiv AI/NLP/机器人最新论文", data.arxiv_papers, cap=8),
+        _format_news_block("9. 医学与生命科学", data.medicine_news, cap=20),
+        _format_news_block("10. 航天、能源与前沿科学", data.space_energy_news, cap=14),
     ]
     return "\n".join(sections)
+
+
+def _extract_json_object(raw_text: str) -> Dict[str, Any]:
+    """Robustly parse JSON even if wrapped in ```json fences or minor surrounding prose."""
+    cleaned = raw_text.strip()
+    fence_match = re.search(r"```(?:json)?\s*(\{.*\})\s*```", cleaned, flags=re.DOTALL)
+    if fence_match:
+        cleaned = fence_match.group(1).strip()
+    else:
+        first_brace = cleaned.find("{")
+        last_brace = cleaned.rfind("}")
+        if first_brace != -1 and last_brace != -1 and last_brace > first_brace:
+            cleaned = cleaned[first_brace : last_brace + 1]
+
+    parsed = json.loads(cleaned)
+    if not isinstance(parsed, dict) or "sections" not in parsed:
+        raise ValueError("LLM JSON 缺少必填字段 'sections'")
+    return parsed
 
 
 def _resolve_provider(settings: Settings) -> str:
@@ -98,7 +188,6 @@ def _resolve_provider(settings: Settings) -> str:
     if provider in {"gemini", "openai", "github"}:
         return provider
 
-    # Auto selection priority: Gemini -> OpenAI-compatible -> GitHub Models (free in Actions)
     if settings.gemini_api_key:
         return "gemini"
     if settings.openai_api_key:
@@ -107,10 +196,7 @@ def _resolve_provider(settings: Settings) -> str:
         return "github"
 
     raise RuntimeError(
-        "未检测到可用的大模型凭证。请在环境变量或 .env 中配置以下任一项：\n"
-        "  1) GITHUB_TOKEN（GitHub Actions 免费 GitHub Models，零注册）\n"
-        "  2) GEMINI_API_KEY（Google AI Studio 免费层）\n"
-        "  3) OPENAI_API_KEY + OPENAI_BASE_URL（硅基流动免费模型 / Groq / DeepSeek / 通义千问等）"
+        "未检测到可用的大模型凭证。请在环境变量或 .env 中配置 GEMINI_API_KEY 或 OPENAI_API_KEY。"
     )
 
 
@@ -122,21 +208,20 @@ def _call_gemini(user_prompt: str, settings: Settings) -> Tuple[str, str]:
 
     client = genai.Client(api_key=settings.gemini_api_key)
 
-    # Deduplicated ordered model chain: primary model + fast high-availability fallbacks
     candidate_models: List[str] = []
     for m in [settings.gemini_model, *settings.gemini_fallback_models]:
         if m and m not in candidate_models:
             candidate_models.append(m)
 
-    last_err: Exception | None = None
+    last_err: Optional[Exception] = None
     for idx, model_name in enumerate(candidate_models):
         try:
             logger.info("Calling Gemini Interactions API (model=%s)...", model_name)
             interaction = client.interactions.create(
                 model=model_name,
                 input=user_prompt,
-                system_instruction=SYSTEM_PROMPT,
-                generation_config={"max_output_tokens": 4096},
+                system_instruction=JSON_SYSTEM_PROMPT,
+                generation_config={"max_output_tokens": 12288},
                 store=False,
             )
             text = (interaction.output_text or "").strip()
@@ -172,7 +257,7 @@ def _call_openai_compatible(
 
     from openai import OpenAI
 
-    client_kwargs = {"api_key": api_key, "timeout": 120.0}
+    client_kwargs: Dict[str, Any] = {"api_key": api_key, "timeout": 150.0}
     if base_url:
         client_kwargs["base_url"] = base_url
 
@@ -181,11 +266,11 @@ def _call_openai_compatible(
     response = client.chat.completions.create(
         model=model,
         messages=[
-            {"role": "system", "content": SYSTEM_PROMPT},
+            {"role": "system", "content": JSON_SYSTEM_PROMPT},
             {"role": "user", "content": user_prompt},
         ],
         temperature=0.3,
-        max_tokens=4096,
+        max_tokens=8192,
     )
     if isinstance(response, str) or not hasattr(response, "choices"):
         preview = str(response)[:200].replace("\n", " ")
@@ -198,102 +283,220 @@ def _call_openai_compatible(
     return content, f"{provider_label}/{model}"
 
 
-def build_fallback_briefing(data: BriefingData, reason: str = "") -> str:
-    """Rule-based fallback briefing when LLM is skipped (--fallback-raw) or temporarily unavailable."""
-    date_str = data.generated_at_bjt.split(" ")[0]
+def build_fallback_structured(data: BriefingData, reason: str = "") -> Dict[str, Any]:
+    """Build a valid structured briefing JSON directly from fetched data if LLM is skipped or unavailable."""
+    def _items_to_cards(items: List[NewsItem], region: str, limit: int = 8) -> List[Dict[str, Any]]:
+        cards = []
+        for it in items[:limit]:
+            cards.append(
+                {
+                    "title": it.title,
+                    "importance": "关注",
+                    "region": region,
+                    "summary": it.summary or f"来自 {it.source}（{it.published_bjt}）的最新报道，点击原文查看详情。",
+                    "sources": [{"name": it.source, "url": it.link}],
+                }
+            )
+        return cards
+
+    highlights = []
+    for tag, pool in [
+        ("国际", data.world_news),
+        ("亚太", data.asia_china_news),
+        ("财经", data.finance_news),
+        ("科技", data.tech_news or data.hn_stories),
+        ("医学", data.medicine_news),
+    ]:
+        if pool:
+            it = pool[0]
+            highlights.append(
+                {
+                    "tag": tag,
+                    "title": it.title,
+                    "brief": it.summary[:80] if it.summary else f"来源：{it.source}",
+                    "url": it.link,
+                }
+            )
+
+    return {
+        "headline": f"{data.date_bjt} 全球情报速览（直出模式" + (f"：{reason[:40]}" if reason else "") + "）",
+        "keywords": ["全球突发", "亚太焦点", "全球市场", "AI前沿", "生命科学"],
+        "top_highlights": highlights,
+        "market_commentary": "以下展示最新自动采集的全球 20 项主要股指、商品、外汇与加密资产收盘行情，配置大模型密钥后可开启自动因果复盘。",
+        "sections": [
+            {
+                "id": "world",
+                "icon": "🔴",
+                "title": "国际政治与地缘冲突",
+                "lead": f"过去 {data.lookback_hours} 小时全球重点国际要闻直览。",
+                "items": _items_to_cards(data.world_news, "全球", 8),
+            },
+            {
+                "id": "asia_china",
+                "icon": "🇨🇳",
+                "title": "中国与亚太焦点",
+                "lead": "东亚、东南亚及中国相关最新动态。",
+                "items": _items_to_cards(data.asia_china_news, "亚太", 8),
+            },
+            {
+                "id": "finance",
+                "icon": "📈",
+                "title": "全球金融与商业深度复盘",
+                "lead": "全球资本市场与重点商业动态。",
+                "items": _items_to_cards(data.finance_news, "市场", 8),
+            },
+            {
+                "id": "tech_ai",
+                "icon": "🤖",
+                "title": "科技、AI 与硬核工程",
+                "lead": "硅谷动态、Hacker News 热议与最新 AI 论文。",
+                "items": _items_to_cards(data.tech_news + data.hn_stories + data.hf_papers, "科技/AI", 8),
+            },
+            {
+                "id": "medicine",
+                "icon": "🧬",
+                "title": "医学与生命科学进展",
+                "lead": "Nature、Science、STAT、Lancet 等权威进展。",
+                "items": _items_to_cards(data.medicine_news, "医药", 6),
+            },
+            {
+                "id": "space_energy",
+                "icon": "⚡",
+                "title": "航天、能源与前沿科学",
+                "lead": "NASA、SpaceNews 与清洁能源进展。",
+                "items": _items_to_cards(data.space_energy_news, "前沿", 6),
+            },
+        ],
+        "today_watch": [
+            {
+                "topic": "全球市场联动观察",
+                "detail": "关注美债收益率、美元指数与亚太主要股指开盘联动表现。",
+            }
+        ],
+    }
+
+
+def render_wechat_digest(
+    structured: Dict[str, Any],
+    data: BriefingData,
+    site_url: str = "",
+) -> str:
+    """Render a crisp, scannable WeChat push card that links straight to the full interactive Web UI."""
     lines: List[str] = [
-        f"🌍 全球每日早报｜{date_str}（北京时间）",
-        "> ⚡ 当前为本地直出摘要模式" + (f"（原因：{reason}）" if reason else ""),
+        f"## 🌍 全球每日早报｜{data.date_bjt}",
+        f"> {structured.get('headline', '')}",
         "",
-        "## 🔴 睡眠期间重大突发（政治 / 冲突 / 地震灾害）",
     ]
 
-    if data.world_news:
-        for item in data.world_news[:6]:
-            lines.append(f"- [{item.source}] {item.title} ({item.published_bjt}) [原文]({item.link})")
+    # Prominent web link right at the top when hosted on GitHub Pages
+    if site_url:
+        page_link = f"{site_url}/?date={data.date_bjt}"
+        lines.extend([
+            f"📰 **[👉 点击打开今日精美早报网页（交互看板 · 全部报道）]({page_link})**",
+            f"*(收录 {data.source_stats.get('succeeded_sources', 0)} 个权威信源 · {data.source_stats.get('total_items', 0)} 条情报 · {len(data.market_quotes)} 项全球行情)*",
+            "",
+        ])
+
+    # Top 5 highlights
+    highlights = structured.get("top_highlights") or []
+    if highlights:
+        lines.append("### ✨ 今日 5 大必读")
+        for idx, h in enumerate(highlights[:5], 1):
+            tag = h.get("tag", "要闻")
+            title = h.get("title", "")
+            brief = h.get("brief", "")
+            url = h.get("url", "")
+            link_str = f" [原文]({url})" if url else ""
+            lines.append(f"{idx}. **[{tag}] {title}** — {brief}{link_str}")
+        lines.append("")
+
+    # Compact market snapshot (key 6 indicators)
+    key_symbols = {"^GSPC", "^IXIC", "^HSI", "000001.SS", "GC=F", "CL=F", "CNY=X", "BTC-USD"}
+    key_quotes = [q for q in data.market_quotes if q.symbol in key_symbols]
+    if key_quotes:
+        lines.append("### 📈 全球核心行情速览")
+        mkt_parts = []
+        for q in key_quotes:
+            sign = "+" if q.change_pct >= 0 else ""
+            icon = "🔺" if q.change_pct > 0 else ("🔻" if q.change_pct < 0 else "➖")
+            mkt_parts.append(f"{icon} **{q.name}** `{q.price}` ({sign}{q.change_pct}%)")
+        lines.append(" · ".join(mkt_parts[:4]))
+        if len(mkt_parts) > 4:
+            lines.append(" · ".join(mkt_parts[4:]))
+        lines.append("")
+
+    # Top earthquake alert if any >= 5.0
+    big_quakes = [q for q in data.earthquakes if q.magnitude >= 5.0]
+    if big_quakes:
+        q0 = big_quakes[0]
+        lines.append(
+            f"🌋 **震情提醒**：过去 24h 最高 **M{q0.magnitude}**（{q0.place}，{q0.time_bjt}）"
+            + (" ⚠️海啸预警" if q0.tsunami_alert else "")
+        )
+        lines.append("")
+
+    if site_url:
+        lines.append(f"🔗 **完整深度阅读与历史归档**：[打开全球情报晨报网页]({site_url}/?date={data.date_bjt})")
     else:
-        lines.append("- 暂无国际突发新闻采集结果。")
+        # If no site_url configured, include section summaries so WeChat stays self-contained
+        for sec in structured.get("sections") or []:
+            lines.append(f"### {sec.get('icon', '📌')} {sec.get('title', '')}")
+            for it in (sec.get("items") or [])[:4]:
+                srcs = it.get("sources") or []
+                src_md = f" [{srcs[0]['name']}]({srcs[0]['url']})" if srcs and srcs[0].get("url") else ""
+                lines.append(f"- **{it.get('title', '')}**：{it.get('summary', '')}{src_md}")
+            lines.append("")
 
-    if data.earthquakes:
-        top_q = data.earthquakes[:4]
-        for q in top_q:
-            depth = f"深度 {q.depth_km}km" if q.depth_km is not None else ""
-            tsunami = "⚠️海啸预警" if q.tsunami_alert else ""
-            lines.append(
-                f"- 🌋 地震 M{q.magnitude}：{q.place}（{depth} {tsunami}，{q.time_bjt}）[USGS]({q.link})"
-            )
-    else:
-        lines.append("- 过去 24 小时未监测到 M4.5+ 显著地震。")
-
-    lines.extend(["", "## 📈 全球市场与股市涨跌复盘"])
-    if data.market_quotes:
-        for q in data.market_quotes:
-            sign = "+" if q.change >= 0 else ""
-            arrow = "🔺" if q.change > 0 else ("🔻" if q.change < 0 else "➖")
-            unit = f" {q.unit}" if q.unit else ""
-            lines.append(f"- {arrow} **{q.name}**：{q.price}{unit}（{sign}{q.change_pct}%，{q.trade_date}）")
-    if data.finance_news:
-        lines.append("- 财经要闻速览：")
-        for item in data.finance_news[:4]:
-            lines.append(f"  - [{item.source}] {item.title} [原文]({item.link})")
-
-    lines.extend(["", "## 🤖 科技与 AI 新动向"])
-    for item in data.tech_news[:4]:
-        lines.append(f"- [{item.source}] {item.title} [原文]({item.link})")
-    for item in data.hn_stories[:3]:
-        lines.append(f"- [HN {item.extra.get('score', 0)}分] {item.title} [原文]({item.link})")
-    for item in data.arxiv_papers[:2]:
-        lines.append(f"- [arXiv] {item.title} [论文]({item.link})")
-
-    lines.extend(["", "## 🧬 医学与生命科学进展"])
-    if data.medicine_news:
-        for item in data.medicine_news[:5]:
-            lines.append(f"- [{item.source}] {item.title} [原文]({item.link})")
-    else:
-        lines.append("- 近期权威医学期刊暂无新更新。")
-
-    lines.extend([
-        "",
-        "## 📅 今日重点关注（财报 / 经济数据 / 议程）",
-        "- 建议配置免费大模型密钥（GitHub Models 或 Google Gemini）以开启自动深度因果分析与今日议程提炼。",
-    ])
-    return "\n".join(lines)
+    return "\n".join(lines).strip()
 
 
 def generate_briefing(
     data: BriefingData,
     settings: Settings,
     force_fallback: bool = False,
-) -> Tuple[str, str]:
-    """Generate the structured morning briefing. Returns (markdown_text, provider_used)."""
+) -> Tuple[Dict[str, Any], str, str]:
+    """Generate structured JSON briefing + concise WeChat markdown digest.
+
+    Returns:
+        (structured_dict, wechat_markdown, provider_used)
+    """
     if force_fallback:
-        return build_fallback_briefing(data, reason="手动启用 --fallback-raw"), "fallback/raw"
+        structured = build_fallback_structured(data, reason="手动启用 --fallback-raw")
+        wechat_md = render_wechat_digest(structured, data, settings.site_base_url)
+        return structured, wechat_md, "fallback/raw"
 
     user_prompt = build_user_prompt(data)
 
     try:
         provider = _resolve_provider(settings)
         if provider == "gemini":
-            return _call_gemini(user_prompt, settings)
-        if provider == "github":
-            return _call_openai_compatible(
+            raw_text, engine = _call_gemini(user_prompt, settings)
+        elif provider == "github":
+            raw_text, engine = _call_openai_compatible(
                 user_prompt=user_prompt,
                 api_key=settings.github_token,
                 base_url=settings.github_models_base_url,
                 model=settings.github_model,
                 provider_label="github-models",
             )
-        if provider == "openai":
-            return _call_openai_compatible(
+        elif provider == "openai":
+            raw_text, engine = _call_openai_compatible(
                 user_prompt=user_prompt,
                 api_key=settings.openai_api_key,
                 base_url=settings.openai_base_url,
                 model=settings.openai_model,
                 provider_label="openai-compat",
             )
-        raise RuntimeError(f"不支持的 LLM_PROVIDER: {provider}")
+        else:
+            raise RuntimeError(f"不支持的 LLM_PROVIDER: {provider}")
+
+        structured = _extract_json_object(raw_text)
+        wechat_md = render_wechat_digest(structured, data, settings.site_base_url)
+        return structured, wechat_md, engine
     except Exception as exc:
         if settings.llm_fallback_raw:
-            logger.error("LLM 生成失败，已触发兜底直出模式：%s", exc)
-            return build_fallback_briefing(data, reason=str(exc)), "fallback/raw"
+            logger.error("LLM 生成或 JSON 解析失败，已触发兜底直出模式：%s", exc)
+            structured = build_fallback_structured(data, reason=str(exc))
+            wechat_md = render_wechat_digest(structured, data, settings.site_base_url)
+            return structured, wechat_md, "fallback/raw"
         raise

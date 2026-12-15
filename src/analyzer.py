@@ -162,6 +162,11 @@ def _call_openai_compatible(
         temperature=0.3,
         max_tokens=4096,
     )
+    if isinstance(response, str) or not hasattr(response, "choices"):
+        preview = str(response)[:200].replace("\n", " ")
+        raise RuntimeError(
+            f"{provider_label} 未返回有效的 OpenAI JSON 响应（可能是接口已下线或 Base URL 有误）：{preview}"
+        )
     content = (response.choices[0].message.content or "").strip()
     if not content:
         raise RuntimeError(f"{provider_label} 返回空内容。")

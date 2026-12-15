@@ -121,18 +121,43 @@ def _call_gemini(user_prompt: str, settings: Settings) -> Tuple[str, str]:
     from google import genai
 
     client = genai.Client(api_key=settings.gemini_api_key)
-    logger.info("Calling Gemini Interactions API (model=%s)...", settings.gemini_model)
-    interaction = client.interactions.create(
-        model=settings.gemini_model,
-        input=user_prompt,
-        system_instruction=SYSTEM_PROMPT,
-        generation_config={"max_output_tokens": 4096},
-        store=False,
-    )
-    text = (interaction.output_text or "").strip()
-    if not text:
-        raise RuntimeError(f"Gemini 返回空文本 (status={getattr(interaction, 'status', 'unknown')})")
-    return text, f"gemini/{settings.gemini_model}"
+
+    # Deduplicated ordered model chain: primary model + fast high-availability fallbacks
+    candidate_models: List[str] = []
+    for m in [settings.gemini_model, *settings.gemini_fallback_models]:
+        if m and m not in candidate_models:
+            candidate_models.append(m)
+
+    last_err: Exception | None = None
+    for idx, model_name in enumerate(candidate_models):
+        try:
+            logger.info("Calling Gemini Interactions API (model=%s)...", model_name)
+            interaction = client.interactions.create(
+                model=model_name,
+                input=user_prompt,
+                system_instruction=SYSTEM_PROMPT,
+                generation_config={"max_output_tokens": 4096},
+                store=False,
+            )
+            text = (interaction.output_text or "").strip()
+            if not text:
+                raise RuntimeError(
+                    f"Gemini ({model_name}) 返回空文本 (status={getattr(interaction, 'status', 'unknown')})"
+                )
+            return text, f"gemini/{model_name}"
+        except Exception as exc:
+            last_err = exc
+            if idx + 1 < len(candidate_models):
+                logger.warning(
+                    "Gemini 模型 %s 调用失败（%s），自动切换备选模型 %s...",
+                    model_name,
+                    exc,
+                    candidate_models[idx + 1],
+                )
+            else:
+                logger.error("所有 Gemini 备选模型均调用失败。")
+
+    raise RuntimeError(f"Gemini 调用失败: {last_err}")
 
 
 def _call_openai_compatible(

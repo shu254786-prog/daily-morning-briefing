@@ -41,7 +41,7 @@ RSS_SOURCES: Dict[str, List[Dict[str, str]]] = {
         },
     ],
     "disasters_rss": [
-        {"name": "GDACS 全球自然灾害预警", "url": "https://www.gdacs.org/xml/rss.xml"},
+        {"name": "ReliefWeb 全球灾害速报", "url": "https://reliefweb.int/disasters/rss.xml"},
     ],
     "tech_ai": [
         {"name": "TechCrunch AI", "url": "https://techcrunch.com/category/artificial-intelligence/feed/"},
@@ -147,6 +147,15 @@ class Settings:
     llm_provider: str = field(default_factory=lambda: os.getenv("LLM_PROVIDER", "auto").strip().lower())
     gemini_api_key: str = field(default_factory=lambda: os.getenv("GEMINI_API_KEY", "").strip())
     gemini_model: str = field(default_factory=lambda: os.getenv("GEMINI_MODEL", "gemini-4-hydrogen").strip())
+    gemini_fallback_models: List[str] = field(
+        default_factory=lambda: [
+            m.strip()
+            for m in os.getenv(
+                "GEMINI_FALLBACK_MODELS", "gemini-3.5-flash-lite,gemini-3.1-flash-lite"
+            ).split(",")
+            if m.strip()
+        ]
+    )
 
     openai_api_key: str = field(default_factory=lambda: os.getenv("OPENAI_API_KEY", "").strip())
     openai_base_url: str = field(default_factory=lambda: os.getenv("OPENAI_BASE_URL", "").strip())

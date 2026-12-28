@@ -180,12 +180,18 @@ def build_site(
     return index_html_path
 
 
+def _read_xiaxia_asset(name: str) -> str:
+    path = Path(__file__).resolve().parent / "xiaxia" / name
+    return path.read_text(encoding="utf-8")
+
+
 def render_html(payload: Dict[str, Any], archive_index: List[Dict[str, Any]]) -> str:
     """Render the self-contained HTML document from a briefing payload."""
-    return _HTML_TEMPLATE.replace(
-        "__INITIAL_BRIEFING_JSON__", _safe_json_for_html(payload)
-    ).replace(
-        "__ARCHIVE_INDEX_JSON__", _safe_json_for_html(archive_index)
+    return (
+        _HTML_TEMPLATE.replace("__INITIAL_BRIEFING_JSON__", _safe_json_for_html(payload))
+        .replace("__ARCHIVE_INDEX_JSON__", _safe_json_for_html(archive_index))
+        .replace("__XIAXIA_LENS_JS__", _read_xiaxia_asset("37-nav-lens.js"))
+        .replace("__XIAXIA_SOUND_JS__", _read_xiaxia_asset("nav-sound.js"))
     )
 
 
@@ -227,6 +233,9 @@ _HTML_TEMPLATE = r"""<!DOCTYPE html>
         document.documentElement.setAttribute("data-theme", theme);
         document.documentElement.setAttribute("data-color", color);
         document.documentElement.classList.add("js");
+        if (sessionStorage.getItem("gb_cover_entered") !== "1") {
+          document.documentElement.classList.add("cover-locked");
+        }
       } catch (e) {}
     })();
   </script>
@@ -253,6 +262,7 @@ _HTML_TEMPLATE = r"""<!DOCTYPE html>
       --sans: Inter, "PingFang SC", "Hiragino Sans GB", "Noto Sans SC", system-ui, sans-serif;
       --mono: "IBM Plex Mono", "WenQuanYi Micro Hei Mono", ui-monospace, monospace;
       --ease: cubic-bezier(0.22, 1, 0.36, 1);
+      --spring: cubic-bezier(0.22, 1.14, 0.36, 1);
     }
 
     [data-theme="dark"] {
@@ -296,6 +306,16 @@ _HTML_TEMPLATE = r"""<!DOCTYPE html>
       overflow-x: hidden;
       -webkit-font-smoothing: antialiased;
     }
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+      opacity: 0.035;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)' opacity='.55'/%3E%3C/svg%3E");
+    }
+    .page, .footer { position: relative; z-index: 1; }
 
     a { color: inherit; text-decoration: none; }
     button, select, input { font: inherit; color: inherit; }
@@ -334,17 +354,29 @@ _HTML_TEMPLATE = r"""<!DOCTYPE html>
       letter-spacing: 0.02em; line-height: 1.2; white-space: nowrap;
     }
     .capsule-chapters {
+      position: relative;
       display: flex; align-items: center; gap: 2px;
       overflow-x: auto; scrollbar-width: none; min-width: 0; flex: 1 1 auto;
     }
     .capsule-chapters::-webkit-scrollbar { display: none; }
+    .chap-ink {
+      position: absolute; top: 0; left: 0; height: 28px;
+      border-radius: 999px; pointer-events: none; z-index: 0;
+      opacity: 0; transform: translate3d(0, 0, 0);
+      will-change: transform, width;
+    }
+    .chap-ink.is-ready { opacity: 1; }
+    .capsule-chapters .chap-ink { background: rgba(243, 239, 230, 0.12); }
     .chap-link {
+      position: relative; z-index: 1;
       border: 0; background: transparent; color: var(--capsule-muted);
       font-size: 12px; font-weight: 550; letter-spacing: 0.04em;
       padding: 6px 7px; border-radius: 999px; cursor: pointer; white-space: nowrap;
+      transition: color 0.22s var(--ease), transform 0.28s var(--spring);
     }
+    .chap-link:active { transform: scale(0.96); }
     .chap-link:hover, .chap-link.active { color: var(--capsule-ink); }
-    .chap-link.active { background: rgba(243, 239, 230, 0.10); }
+    .chap-link.active { background: transparent; }
     .capsule-tools {
       display: flex; align-items: center; gap: 6px; flex: 0 0 auto; margin-left: auto;
     }
@@ -366,6 +398,14 @@ _HTML_TEMPLATE = r"""<!DOCTYPE html>
       background: transparent; color: var(--capsule-ink);
       border-radius: 999px; padding: 6px 10px;
       font-size: 12px; cursor: pointer; outline: none;
+      transition: transform 0.3s var(--spring), border-color 0.2s var(--ease);
+    }
+    select.date-select:active, button.ctrl-btn:active { transform: scale(0.96); }
+    select.date-select.is-switching { animation: date-spring 0.44s var(--spring); }
+    @keyframes date-spring {
+      0% { transform: scale(1); }
+      40% { transform: scale(0.955); }
+      100% { transform: scale(1); }
     }
     select.date-select { max-width: 118px; }
     select.date-select option { color: #171614; background: #f3efe6; }
@@ -373,16 +413,18 @@ _HTML_TEMPLATE = r"""<!DOCTYPE html>
     button.icon-btn { width: 32px; height: 32px; padding: 0; }
 
     .mobile-chapters {
+      position: relative;
       display: none; max-width: 1180px; margin: 8px auto 0;
       gap: 4px; overflow-x: auto; scrollbar-width: none;
       padding-bottom: 2px;
     }
     .mobile-chapters::-webkit-scrollbar { display: none; }
+    .mobile-chapters .chap-ink { background: var(--ink); }
     .mobile-chapters .chap-link {
       color: var(--muted); border: 1px solid var(--rule); background: var(--paper);
     }
     .mobile-chapters .chap-link.active {
-      color: var(--paper); background: var(--ink); border-color: var(--ink);
+      color: var(--paper); background: transparent; border-color: transparent;
     }
 
     .chapter-rail {
@@ -413,7 +455,94 @@ _HTML_TEMPLATE = r"""<!DOCTYPE html>
       color: var(--accent); font-size: 13px;
     }
 
-    .masthead { padding: 18px 0 8px; }
+    .masthead { padding: 0 0 8px; }
+    html.cover-locked,
+    html.cover-locked body {
+      overflow: hidden;
+      height: 100%;
+      overscroll-behavior: none;
+    }
+    .cover {
+      position: relative;
+      width: 100vw;
+      margin-left: calc(50% - 50vw);
+      min-height: calc(100svh - var(--nav-h) - 8px);
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      padding: 56px max(28px, calc(50vw - 590px)) 64px;
+      overflow: hidden;
+      border-bottom: 1px solid var(--rule);
+      cursor: default;
+    }
+    html.cover-locked .cover { cursor: pointer; }
+    html:not(.cover-locked) .cover { display: none; }
+    html.cover-locked .cover-title,
+    html.cover-locked .cover-date,
+    html.cover-locked .cover-lead,
+    html.cover-locked .cover-kicker,
+    html.cover-locked .cover-enter { cursor: default; }
+    .cover-glow {
+      position: absolute;
+      inset: -18% -12% auto;
+      height: 72%;
+      pointer-events: none;
+      background: radial-gradient(ellipse at 50% 0%, rgba(255, 252, 246, 0.72), transparent 64%);
+    }
+    [data-theme="dark"] .cover-glow {
+      background: radial-gradient(ellipse at 50% 0%, rgba(237, 234, 227, 0.08), transparent 64%);
+    }
+    .cover-kicker,
+    .cover-title,
+    .cover-date,
+    .cover-lead,
+    .cover-enter { position: relative; z-index: 1; }
+    .cover-kicker {
+      font-size: 11px;
+      letter-spacing: 0.22em;
+      text-transform: uppercase;
+      color: var(--muted);
+      font-weight: 600;
+      margin-bottom: 22px;
+    }
+    .cover-title {
+      font-family: var(--serif);
+      font-weight: 600;
+      font-size: clamp(2.7rem, 9vw, 5.4rem);
+      line-height: 1.08;
+      letter-spacing: -0.03em;
+      max-width: 8em;
+    }
+    .cover-date {
+      margin-top: 22px;
+      font-family: var(--serif);
+      font-size: clamp(1.05rem, 2.2vw, 1.35rem);
+      color: var(--ink-2);
+      letter-spacing: 0.04em;
+    }
+    .cover-lead {
+      margin-top: 18px;
+      max-width: 28em;
+      font-family: var(--serif);
+      font-style: italic;
+      color: var(--ink-2);
+      font-size: clamp(1rem, 1.8vw, 1.18rem);
+      line-height: 1.7;
+    }
+    .cover-enter {
+      align-self: flex-start;
+      margin-top: 36px;
+      border: 0;
+      background: transparent;
+      color: var(--muted);
+      font-size: 12px;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      padding: 0 0 4px;
+      border-bottom: 1px solid var(--rule);
+      pointer-events: none;
+    }
+    .issue-open { padding: 36px 0 10px; scroll-margin-top: calc(var(--nav-h) + 10px); }
     .mast-top {
       display: flex; justify-content: space-between; align-items: baseline;
       gap: 16px; padding-bottom: 10px;
@@ -434,8 +563,8 @@ _HTML_TEMPLATE = r"""<!DOCTYPE html>
     }
     .hero-headline {
       font-family: var(--serif); font-weight: 600;
-      font-size: clamp(1.7rem, 3.4vw, 2.85rem);
-      line-height: 1.28; letter-spacing: -0.01em;
+      font-size: clamp(1.55rem, 3.1vw, 2.45rem);
+      line-height: 1.32; letter-spacing: -0.01em;
       max-width: 18em;
     }
     .hero-deck {
@@ -462,7 +591,7 @@ _HTML_TEMPLATE = r"""<!DOCTYPE html>
     }
 
     .chapter {
-      padding: 34px 0 8px;
+      padding: 42px 0 10px;
       scroll-margin-top: calc(var(--nav-h) + 10px);
     }
     .chapter-head {
@@ -512,8 +641,14 @@ _HTML_TEMPLATE = r"""<!DOCTYPE html>
     }
     .tag-alert { background: var(--accent); color: #fff; }
 
-    .insight-cell { cursor: pointer; }
+    .insight-cell { cursor: pointer; transition: background-color 0.22s var(--ease); }
     .insight-cell:hover .insight-domain { color: var(--accent); }
+    @media (hover: hover) and (pointer: fine) {
+      .insight-cell:hover { background: color-mix(in srgb, var(--paper-2) 70%, transparent); }
+      .mkt-cell:hover { background: color-mix(in srgb, var(--paper-2) 78%, transparent); }
+    }
+    .mkt-cell { transition: background-color 0.22s var(--ease), transform 0.34s var(--spring); }
+    .mkt-cell:active { transform: scale(0.988); }
     .insight-top {
       display: flex; justify-content: space-between; gap: 8px; align-items: center;
       margin-bottom: 10px;
@@ -644,7 +779,23 @@ _HTML_TEMPLATE = r"""<!DOCTYPE html>
     .faq-item summary::-webkit-details-marker { display: none; }
     .faq-plus {
       font-family: var(--mono); color: var(--muted); font-size: 18px; line-height: 1;
-      display: inline-block; transition: transform 0.18s var(--ease);
+      display: inline-block; transition: transform 0.38s var(--spring);
+    }
+    .faq.is-expanding > :not(summary),
+    .faq-item.is-expanding > :not(summary) {
+      animation: expand-spring 0.38s var(--spring);
+    }
+    .expand-in { animation: expand-spring 0.4s var(--spring) both; }
+    @keyframes expand-spring {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: none; }
+    }
+    .more-btn { transition: transform 0.28s var(--spring), opacity 0.2s var(--ease); }
+    .more-btn:active { transform: scale(0.97); }
+    .page.is-date-swap { animation: page-settle 0.4s var(--spring); }
+    @keyframes page-settle {
+      from { opacity: 0.8; transform: translateY(4px); }
+      to { opacity: 1; transform: none; }
     }
     .faq[open] > summary .faq-plus,
     .faq-item[open] > summary .faq-plus { transform: rotate(45deg); }
@@ -697,6 +848,9 @@ _HTML_TEMPLATE = r"""<!DOCTYPE html>
       .stat-stack { border-left: 0; border-top: 1px solid var(--rule); padding: 14px 0 0; }
       .hairline-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
       .page { padding: 4px 16px 64px; }
+      .cover { padding: 36px 16px 44px; min-height: calc(100svh - var(--nav-h) - 4px); }
+      .cover-title { max-width: none; }
+      .issue-open { padding-top: 28px; }
     }
     @media (max-width: 680px) {
       .site-nav { padding: 8px 10px 6px; }
@@ -734,6 +888,62 @@ _HTML_TEMPLATE = r"""<!DOCTYPE html>
       .wire-row { grid-template-columns: 1fr; gap: 6px; }
       .mast-top { flex-direction: column; gap: 4px; }
     }
+
+    .save-btn {
+      border: 0; background: transparent; color: var(--muted);
+      font-size: 11px; letter-spacing: 0.08em; cursor: pointer;
+      padding: 0; margin-top: 8px;
+    }
+    .save-btn.is-saved { color: var(--accent); }
+    .hl-actions, .wire-actions { display: flex; gap: 14px; align-items: center; flex-wrap: wrap; margin-top: 8px; }
+    #page-saved, #page-me { display: none; }
+    .me-card {
+      padding: 18px 0; border-bottom: 1px solid var(--rule);
+    }
+    .me-card h3 { font-family: var(--serif); font-size: 1.15rem; margin-bottom: 8px; }
+    .me-row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+    .me-row button, .me-row select {
+      border: 1px solid var(--rule); background: var(--paper); color: var(--ink);
+      border-radius: 999px; padding: 7px 12px; cursor: pointer;
+    }
+    .saved-row { padding: 14px 0; border-bottom: 1px solid var(--rule); }
+    .lens-dock { display: none; }
+    .lens-live { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+
+    @media (max-width: 860px) {
+      html.app-pages [data-app-page] { display: none !important; }
+      html.app-pages[data-app-page="home"] [data-app-page="home"],
+      html.app-pages[data-app-page="discover"] [data-app-page="discover"],
+      html.app-pages[data-app-page="messages"] [data-app-page="messages"],
+      html.app-pages[data-app-page="saved"] [data-app-page="saved"],
+      html.app-pages[data-app-page="me"] [data-app-page="me"] { display: block !important; }
+      html.app-pages[data-app-page="saved"] #page-saved,
+      html.app-pages[data-app-page="me"] #page-me { display: block !important; }
+      html.app-pages[data-app-page="saved"] .mobile-chapters,
+      html.app-pages[data-app-page="me"] .mobile-chapters,
+      html.cover-locked .mobile-chapters { display: none; }
+      .lens-dock {
+        display: none;
+        position: fixed; left: 0; right: 0; bottom: 0; z-index: 240;
+        padding: 0 0 env(safe-area-inset-bottom);
+        pointer-events: none;
+        background: linear-gradient(to top, color-mix(in srgb, var(--paper) 88%, transparent), transparent);
+      }
+      html.lens-ready:not(.cover-locked) .lens-dock { display: block; }
+      .lens-dock canvas {
+        display: block; width: 100%; height: auto; aspect-ratio: 1440 / 600;
+        pointer-events: auto; touch-action: pan-y;
+        background: transparent; outline: none;
+      }
+      .lens-dock canvas:focus-visible {
+        outline: 2px solid color-mix(in srgb, var(--ink) 28%, transparent);
+        outline-offset: -2px;
+      }
+      html.lens-ready:not(.cover-locked) .page,
+      html.lens-ready:not(.cover-locked) .footer {
+        padding-bottom: calc(100vw * 600 / 1440 + 18px + env(safe-area-inset-bottom));
+      }
+    }
   </style>
 </head>
 <body>
@@ -766,21 +976,32 @@ _HTML_TEMPLATE = r"""<!DOCTYPE html>
 
   <main class="page">
     <div class="archive-banner" id="archive-banner" hidden></div>
-    <section class="masthead reveal" id="hero-section"></section>
-    <section class="chapter reveal" id="sec-ai-insights"></section>
-    <section class="chapter reveal" id="sec-highlights"></section>
-    <section class="chapter reveal" id="sec-markets"></section>
-    <div id="editorial-sections"></div>
-    <section class="chapter reveal" id="sec-gossip-hub"></section>
-    <section class="chapter reveal" id="sec-quake-watch"></section>
-    <section class="chapter reveal" id="sec-wire"></section>
+    <section class="masthead reveal" id="hero-section" data-app-page="home"></section>
+    <section class="chapter reveal" id="sec-ai-insights" data-app-page="discover"></section>
+    <section class="chapter reveal" id="sec-highlights" data-app-page="discover"></section>
+    <section class="chapter reveal" id="sec-markets" data-app-page="discover"></section>
+    <div id="editorial-sections" data-app-page="discover"></div>
+    <section class="chapter reveal" id="sec-gossip-hub" data-app-page="messages"></section>
+    <section class="chapter reveal" id="sec-quake-watch" data-app-page="messages"></section>
+    <section class="chapter reveal" id="sec-wire" data-app-page="messages"></section>
+    <section class="chapter" id="page-saved" data-app-page="saved"></section>
+    <section class="chapter" id="page-me" data-app-page="me"></section>
   </main>
 
   <footer class="footer" id="footer-info"></footer>
 
+  <div class="lens-dock" id="lens-dock">
+    <canvas id="lens-nav" width="1440" height="600" aria-label="磨砂透镜，底部导航">横拖磨砂透镜，放大镜下的图标。</canvas>
+    <div class="lens-live" id="lens-live" aria-live="polite"></div>
+  </div>
+
   <script>
     window.__INITIAL_BRIEFING__ = __INITIAL_BRIEFING_JSON__;
     window.__ARCHIVE_INDEX__ = __ARCHIVE_INDEX_JSON__;
+    /* 夏夏的AI灵感 · 第 37 期 · 04 磨砂透镜 · MIT
+       Copyright (c) 2026 夏夏的AI灵感 */
+    __XIAXIA_LENS_JS__
+    __XIAXIA_SOUND_JS__
 
     const state = {
       data: window.__INITIAL_BRIEFING__,
@@ -799,6 +1020,13 @@ _HTML_TEMPLATE = r"""<!DOCTYPE html>
       activeChapter: "hero-section",
       revealObserver: null,
       chapterObserver: null,
+      chapterScrollBound: false,
+      coverLocked: true,
+      coverGateBound: false,
+      appPage: "home",
+      saved: [],
+      lensPlayer: null,
+      soundOn: false,
     };
 
     const reduceMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -859,6 +1087,125 @@ _HTML_TEMPLATE = r"""<!DOCTYPE html>
       document.documentElement.style.setProperty("--nav-h", nav.offsetHeight + "px");
     }
 
+    const inkBank = {};
+
+    function inkState(navId) {
+      if (!inkBank[navId]) {
+        inkBank[navId] = { l: 0, r: 0, vl: 0, vr: 0, tl: 0, tr: 0, y: 0, h: 28, raf: 0, last: 0, ready: false };
+      }
+      return inkBank[navId];
+    }
+
+    function paintNavInk(navId) {
+      const nav = document.getElementById(navId);
+      const ink = nav && nav.querySelector(".chap-ink");
+      const motion = inkState(navId);
+      if (!ink) return;
+      ink.style.top = motion.y + "px";
+      ink.style.height = motion.h + "px";
+      ink.style.width = Math.max(8, motion.r - motion.l) + "px";
+      ink.style.transform = "translate3d(" + motion.l + "px, 0, 0)";
+      ink.classList.add("is-ready");
+    }
+
+    function stopNavInk(navId) {
+      const motion = inkState(navId);
+      if (motion.raf) cancelAnimationFrame(motion.raf);
+      motion.raf = 0;
+      motion.last = 0;
+    }
+
+    function stepNavInk(navId, now) {
+      const motion = inkState(navId);
+      const dt = Math.min(0.032, ((now - (motion.last || now)) / 1000) || 0.016);
+      motion.last = now;
+      const movingRight = ((motion.tl + motion.tr) / 2) >= ((motion.l + motion.r) / 2);
+      const leftLead = !movingRight;
+      const stepEdge = (pos, vel, target, stiff, damp) => {
+        const nextVel = vel + ((target - pos) * stiff - vel * damp) * dt;
+        return [pos + nextVel * dt, nextVel];
+      };
+      [motion.l, motion.vl] = stepEdge(motion.l, motion.vl, motion.tl, leftLead ? 210 : 128, leftLead ? 22 : 18);
+      [motion.r, motion.vr] = stepEdge(motion.r, motion.vr, motion.tr, leftLead ? 128 : 210, leftLead ? 18 : 22);
+      const targetW = Math.max(8, motion.tr - motion.tl);
+      const maxW = targetW + 16;
+      if (motion.r - motion.l > maxW) {
+        if (movingRight) motion.l = motion.r - maxW;
+        else motion.r = motion.l + maxW;
+      }
+      if (motion.r < motion.l + 8) motion.r = motion.l + 8;
+      paintNavInk(navId);
+      const settled = Math.abs(motion.tl - motion.l) < 0.35
+        && Math.abs(motion.tr - motion.r) < 0.35
+        && Math.abs(motion.vl) < 0.4
+        && Math.abs(motion.vr) < 0.4;
+      if (settled) {
+        motion.l = motion.tl;
+        motion.r = motion.tr;
+        motion.vl = 0;
+        motion.vr = 0;
+        paintNavInk(navId);
+        stopNavInk(navId);
+        return;
+      }
+      motion.raf = requestAnimationFrame((t) => stepNavInk(navId, t));
+    }
+
+    function syncNavInk(navId, animate) {
+      const nav = document.getElementById(navId);
+      const ink = nav && nav.querySelector(".chap-ink");
+      const active = nav && nav.querySelector(".chap-link.active");
+      const motion = inkState(navId);
+      if (!nav || !ink || !active || getComputedStyle(nav).display === "none") {
+        if (ink) ink.classList.remove("is-ready");
+        stopNavInk(navId);
+        return;
+      }
+      motion.tl = active.offsetLeft;
+      motion.tr = active.offsetLeft + active.offsetWidth;
+      motion.y = active.offsetTop;
+      motion.h = active.offsetHeight;
+      if (!motion.ready || !animate || reduceMotion()) {
+        motion.l = motion.tl;
+        motion.r = motion.tr;
+        motion.vl = 0;
+        motion.vr = 0;
+        motion.ready = true;
+        stopNavInk(navId);
+        paintNavInk(navId);
+        return;
+      }
+      paintNavInk(navId);
+      if (!motion.raf) motion.raf = requestAnimationFrame((t) => stepNavInk(navId, t));
+    }
+
+    function syncChapterInk(animate) {
+      syncNavInk("capsule-chapters", animate);
+      syncNavInk("mobile-chapters", animate);
+    }
+
+    function pulseDateSwitch() {
+      const sel = document.getElementById("date-select");
+      const page = document.querySelector(".page");
+      if (sel) {
+        sel.classList.remove("is-switching");
+        void sel.offsetWidth;
+        sel.classList.add("is-switching");
+      }
+      if (page && !reduceMotion()) {
+        page.classList.remove("is-date-swap");
+        void page.offsetWidth;
+        page.classList.add("is-date-swap");
+      }
+    }
+
+    function markExpanded(root, selector, fromIndex) {
+      if (!root || reduceMotion()) return;
+      root.querySelectorAll(selector).forEach((node, idx) => {
+        if (idx >= fromIndex) node.classList.add("expand-in");
+      });
+    }
+
     function chapterList() {
       const sections = (state.data.briefing && state.data.briefing.sections) || [];
       const shortMap = {
@@ -883,11 +1230,82 @@ _HTML_TEMPLATE = r"""<!DOCTYPE html>
       ];
     }
 
+    function isMobileApp() {
+      return window.matchMedia("(max-width: 860px)").matches;
+    }
+
+    function appIndexForChapter(id) {
+      if (!id || id === "hero-section" || id === "issue-open") return 0;
+      if (id === "page-saved") return 3;
+      if (id === "page-me") return 4;
+      if (id === "sec-gossip-hub" || id === "sec-quake-watch" || id === "sec-wire") return 2;
+      return 1;
+    }
+
     function scrollToChapter(id) {
+      if (state.coverLocked && id !== "hero-section") return;
+      if (isMobileApp()) setAppPage(appIndexForChapter(id), { scroll: false, syncNav: true });
       const el = document.getElementById(id);
       if (!el) return;
       const top = el.getBoundingClientRect().top + window.scrollY - (parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--nav-h")) || 78) - 8;
       window.scrollTo({ top: Math.max(0, top), behavior: reduceMotion() ? "auto" : "smooth" });
+    }
+
+    function coverAlreadyEntered() {
+      try { return sessionStorage.getItem("gb_cover_entered") === "1"; } catch (err) { return false; }
+    }
+
+    function markCoverEntered() {
+      try { sessionStorage.setItem("gb_cover_entered", "1"); } catch (err) {}
+    }
+
+    function setCoverLocked(locked) {
+      if (locked && coverAlreadyEntered()) locked = false;
+      state.coverLocked = Boolean(locked);
+      document.documentElement.classList.toggle("cover-locked", state.coverLocked);
+      if (state.coverLocked) {
+        window.scrollTo(0, 0);
+        setAppPage(0, { scroll: false, syncNav: true });
+      }
+      syncAppChrome();
+    }
+
+    function isCoverBlankTarget(target) {
+      if (!target || !target.closest) return false;
+      if (target.closest(".site-nav, .chapter-rail, .lens-dock, .cover-title, .cover-date, .cover-lead, .cover-kicker, .cover-enter, a, button, input, select, textarea, canvas")) return false;
+      return Boolean(target.closest(".cover, .page, body"));
+    }
+
+    function enterFromCover() {
+      if (!state.coverLocked) return;
+      markCoverEntered();
+      setCoverLocked(false);
+      setAppPage(0, { scroll: false, syncNav: true });
+      window.scrollTo(0, 0);
+    }
+
+    function bindCoverGate() {
+      if (state.coverGateBound) return;
+      state.coverGateBound = true;
+      document.addEventListener("click", (ev) => {
+        if (!state.coverLocked) return;
+        if (isCoverBlankTarget(ev.target)) enterFromCover();
+      });
+      const blockScroll = (ev) => {
+        if (!state.coverLocked) return;
+        ev.preventDefault();
+      };
+      window.addEventListener("wheel", blockScroll, { passive: false });
+      window.addEventListener("touchmove", blockScroll, { passive: false });
+      window.addEventListener("keydown", (ev) => {
+        if (!state.coverLocked) return;
+        if (["ArrowDown", "ArrowUp", "PageDown", "PageUp", "Home", "End", " "].includes(ev.key)) {
+          ev.preventDefault();
+        }
+      });
+      window.addEventListener("scroll", () => {
+        if (state.coverLocked && window.scrollY > 0) window.scrollTo(0, 0);
+      }, { passive: true });
     }
 
     function renderNav() {
@@ -895,14 +1313,25 @@ _HTML_TEMPLATE = r"""<!DOCTYPE html>
       const html = chapters.map(ch =>
         `<button class="chap-link ${state.activeChapter === ch.id ? "active" : ""}" data-jump="${esc(ch.id)}">${esc(ch.label)}</button>`
       ).join("");
-      document.getElementById("capsule-chapters").innerHTML = html;
-      document.getElementById("mobile-chapters").innerHTML = html;
+      document.getElementById("capsule-chapters").innerHTML = `<span class="chap-ink" aria-hidden="true"></span>` + html;
+      document.getElementById("mobile-chapters").innerHTML = `<span class="chap-ink" aria-hidden="true"></span>` + html;
       document.getElementById("chapter-rail").innerHTML = chapters.map(ch =>
         `<button class="rail-dot ${state.activeChapter === ch.id ? "active" : ""}" data-jump="${esc(ch.id)}" aria-label="${esc(ch.label)}"><span>${esc(ch.label)}</span></button>`
       ).join("");
       document.querySelectorAll("[data-jump]").forEach(btn => {
-        btn.addEventListener("click", () => scrollToChapter(btn.getAttribute("data-jump")));
+        btn.addEventListener("click", () => {
+          const id = btn.getAttribute("data-jump");
+          if (btn.classList.contains("chap-link") || btn.classList.contains("rail-dot")) {
+            state.activeChapter = id;
+            document.querySelectorAll("[data-jump]").forEach(node => {
+              node.classList.toggle("active", node.getAttribute("data-jump") === id);
+            });
+            syncChapterInk(true);
+          }
+          scrollToChapter(id);
+        });
       });
+      syncChapterInk(inkState("capsule-chapters").ready || inkState("mobile-chapters").ready);
     }
 
     function renderDateSelector() {
@@ -911,6 +1340,14 @@ _HTML_TEMPLATE = r"""<!DOCTYPE html>
       sel.innerHTML = list
         .map(item => `<option value="${esc(item.date)}" ${item.date === state.data.date ? "selected" : ""}>${esc(item.date)}</option>`)
         .join("");
+    }
+
+    function formatCoverDate(iso) {
+      const parts = String(iso || "").split("-").map(Number);
+      if (parts.length < 3 || !parts[0] || !parts[1] || !parts[2]) return iso || "";
+      const dt = new Date(parts[0], parts[1] - 1, parts[2]);
+      const weeks = ["日", "一", "二", "三", "四", "五", "六"];
+      return parts[0] + "年" + parts[1] + "月" + parts[2] + "日 · 星期" + weeks[dt.getDay()];
     }
 
     function renderHero() {
@@ -925,26 +1362,37 @@ _HTML_TEMPLATE = r"""<!DOCTYPE html>
       const engine = d.engine ? String(d.engine) : "";
       const modeLabel = engine.indexOf("fallback") >= 0 || engine.indexOf("raw") >= 0 ? "直出汇编" : "编辑部成稿";
 
+      const coverDate = formatCoverDate(d.date || "");
       document.getElementById("hero-section").innerHTML = `
-        <div class="mast-top">
-          <span>Global Morning Briefing</span>
-          <span>第 ${esc(issueNo)} 期 · ${esc(d.date || "")}</span>
+        <div class="cover">
+          <div class="cover-glow" aria-hidden="true"></div>
+          <p class="cover-kicker">Global Morning Briefing · 第 ${esc(issueNo)} 期</p>
+          <h1 class="cover-title">全球情报晨报</h1>
+          <p class="cover-date">${esc(coverDate)}</p>
+          <p class="cover-lead">一份按编辑部节奏编排的隔夜全球情报。</p>
+          <p class="cover-enter">点击空白处开始阅读</p>
         </div>
-        <div class="mast-rule"></div>
-        <div class="hero-grid">
-          <div>
-            <div class="hero-kicker">${esc(modeLabel)}</div>
-            <h1 class="hero-headline">${esc(b.headline || "全球每日情报晨报")}</h1>
-            <p class="hero-deck">一份按编辑部节奏编排的隔夜全球情报：先看主线，再读行情与分章深稿，最后检索原始电讯。</p>
+        <div class="issue-open" id="issue-open">
+          <div class="mast-top">
+            <span>${esc(modeLabel)}</span>
+            <span>${esc(d.date || "")}</span>
           </div>
-          <aside class="stat-stack">
-            <div class="stat-row"><span class="stat-label">Sources</span><span class="stat-value">${esc(stats.succeeded_sources || 0)}</span></div>
-            <div class="stat-row"><span class="stat-label">Dispatches</span><span class="stat-value">${esc(stats.total_items || 0)}</span></div>
-            <div class="stat-row"><span class="stat-label">Deep reads</span><span class="stat-value">${esc(totalArticles)}</span></div>
-            <div class="stat-row"><span class="stat-label">Filed</span><span class="stat-value">${esc((d.generated_at || "").replace(" (北京时间)", ""))}</span></div>
-          </aside>
+          <div class="mast-rule"></div>
+          <div class="hero-grid">
+            <div>
+              <div class="hero-kicker">今日主线</div>
+              <h2 class="hero-headline">${esc(b.headline || "全球每日情报晨报")}</h2>
+              <p class="hero-deck">先看主线，再读行情与分章深稿，最后检索原始电讯。</p>
+            </div>
+            <aside class="stat-stack">
+              <div class="stat-row"><span class="stat-label">Sources</span><span class="stat-value">${esc(stats.succeeded_sources || 0)}</span></div>
+              <div class="stat-row"><span class="stat-label">Dispatches</span><span class="stat-value">${esc(stats.total_items || 0)}</span></div>
+              <div class="stat-row"><span class="stat-label">Deep reads</span><span class="stat-value">${esc(totalArticles)}</span></div>
+              <div class="stat-row"><span class="stat-label">Filed</span><span class="stat-value">${esc((d.generated_at || "").replace(" (北京时间)", ""))}</span></div>
+            </aside>
+          </div>
+          <div class="keyword-row">${keywords}</div>
         </div>
-        <div class="keyword-row">${keywords}</div>
       `;
 
       document.querySelectorAll(".keyword-chip").forEach(el => {
@@ -957,6 +1405,7 @@ _HTML_TEMPLATE = r"""<!DOCTYPE html>
           renderAllSections();
         });
       });
+      bindCoverGate();
     }
 
     function renderAiInsights() {
@@ -1019,7 +1468,10 @@ _HTML_TEMPLATE = r"""<!DOCTYPE html>
               <span class="tag">${esc(h.tag || "焦点")}</span>
               <h3 class="hl-title">${esc(h.title)}</h3>
               <p class="hl-brief">${esc(h.brief)}</p>
-              ${h.url ? `<a class="text-link" href="${esc(h.url)}" target="_blank" rel="noopener">阅读原文</a>` : ""}
+              <div class="hl-actions">
+                ${h.url ? `<a class="text-link" href="${esc(h.url)}" target="_blank" rel="noopener">阅读原文</a>` : ""}
+                <button type="button" class="save-btn ${isSavedItem(h.title, h.url) ? "is-saved" : ""}" data-save-title="${esc(h.title)}" data-save-link="${esc(h.url || "")}" data-save-summary="${esc(h.brief || "")}" data-save-source="${esc(h.tag || "焦点")}">${isSavedItem(h.title, h.url) ? "已收藏" : "收藏"}</button>
+              </div>
             </article>
           `).join("")}
         </div>
@@ -1047,7 +1499,7 @@ _HTML_TEMPLATE = r"""<!DOCTYPE html>
             ${filtered.map(q => {
               const cls = q.change_pct > 0 ? "up" : (q.change_pct < 0 ? "down" : "flat");
               return `
-                <article class="hairline-cell">
+                <article class="hairline-cell mkt-cell">
                   <div class="mkt-group">${esc(q.group || "")}</div>
                   <div class="mkt-name">${esc(q.name || q.symbol || "")}</div>
                   <div class="mkt-price">${esc(fmtNum(q.price))}<span class="mkt-unit">${esc(q.unit || "")}</span></div>
@@ -1178,9 +1630,19 @@ _HTML_TEMPLATE = r"""<!DOCTYPE html>
         });
       });
       const trendMore = document.getElementById("trend-more");
-      if (trendMore) trendMore.addEventListener("click", () => { state.trendLimit += 12; renderGossipHub(); });
+      if (trendMore) trendMore.addEventListener("click", () => {
+        const from = state.trendLimit;
+        state.trendLimit += 12;
+        renderGossipHub();
+        markExpanded(document.getElementById("sec-gossip-hub"), ".plain-row", from);
+      });
       const videoMore = document.getElementById("video-more");
-      if (videoMore) videoMore.addEventListener("click", () => { state.videoLimit += 8; renderGossipHub(); });
+      if (videoMore) videoMore.addEventListener("click", () => {
+        const from = state.videoLimit;
+        state.videoLimit += 8;
+        renderGossipHub();
+        markExpanded(document.getElementById("sec-gossip-hub"), ".video-cell", from);
+      });
     }
 
     function renderQuakesAndWatch() {
@@ -1224,7 +1686,12 @@ _HTML_TEMPLATE = r"""<!DOCTYPE html>
         </div>
       `;
       const more = document.getElementById("quake-more");
-      if (more) more.addEventListener("click", () => { state.quakeLimit += 10; renderQuakesAndWatch(); });
+      if (more) more.addEventListener("click", () => {
+        const from = state.quakeLimit;
+        state.quakeLimit += 10;
+        renderQuakesAndWatch();
+        markExpanded(document.getElementById("sec-quake-watch"), ".quake-row", from);
+      });
     }
 
     function renderWire() {
@@ -1289,6 +1756,9 @@ _HTML_TEMPLATE = r"""<!DOCTYPE html>
                     <a class="wire-title" href="${esc(it.link)}" target="_blank" rel="noopener">${esc(it.title)}</a>
                     ${it.summary ? `<div class="wire-summary">${esc(it.summary)}</div>` : ""}
                     <div class="wire-meta"><span>${esc(it.source)}</span><span>${esc(it.time)}</span></div>
+                    <div class="wire-actions">
+                      <button type="button" class="save-btn ${isSavedItem(it.title, it.link) ? "is-saved" : ""}" data-save-title="${esc(it.title)}" data-save-link="${esc(it.link || "")}" data-save-summary="${esc(it.summary || "")}" data-save-source="${esc(it.source || "")}">${isSavedItem(it.title, it.link) ? "已收藏" : "收藏"}</button>
+                    </div>
                   </div>
                 </div>
               `).join("")}
@@ -1300,8 +1770,24 @@ _HTML_TEMPLATE = r"""<!DOCTYPE html>
 
       const accordion = document.getElementById("wire-accordion");
       if (accordion) {
-        accordion.addEventListener("toggle", () => { state.wireOpen = accordion.open; });
+        accordion.addEventListener("toggle", () => {
+          state.wireOpen = accordion.open;
+          if (accordion.open && !reduceMotion()) {
+            accordion.classList.remove("is-expanding");
+            void accordion.offsetWidth;
+            accordion.classList.add("is-expanding");
+          }
+        });
       }
+      el.querySelectorAll(".faq-item").forEach(item => {
+        item.addEventListener("toggle", () => {
+          if (item.open && !reduceMotion()) {
+            item.classList.remove("is-expanding");
+            void item.offsetWidth;
+            item.classList.add("is-expanding");
+          }
+        });
+      });
       el.querySelectorAll("#wire-tabs .sub-tab").forEach(btn => {
         btn.addEventListener("click", (ev) => {
           ev.preventDefault();
@@ -1327,6 +1813,194 @@ _HTML_TEMPLATE = r"""<!DOCTYPE html>
         `全球情报晨报 · ${d.date || ""} · 更新于 ${d.generated_at || ""} · 覆盖 ${(d.stats && d.stats.succeeded_sources) || 0} 个信源`;
     }
 
+    function savedStoreKey() {
+      return "gb_saved";
+    }
+
+    function loadSaved() {
+      try {
+        const raw = JSON.parse(localStorage.getItem(savedStoreKey()) || "[]");
+        state.saved = Array.isArray(raw) ? raw : [];
+      } catch (err) {
+        state.saved = [];
+      }
+    }
+
+    function persistSaved() {
+      localStorage.setItem(savedStoreKey(), JSON.stringify(state.saved.slice(0, 80)));
+    }
+
+    function savedId(title, link) {
+      return String(link || "") + "|" + String(title || "");
+    }
+
+    function isSavedItem(title, link) {
+      const id = savedId(title, link);
+      return state.saved.some(item => savedId(item.title, item.link) === id);
+    }
+
+    function toggleSaved(payload) {
+      const id = savedId(payload.title, payload.link);
+      if (isSavedItem(payload.title, payload.link)) {
+        state.saved = state.saved.filter(item => savedId(item.title, item.link) !== id);
+      } else {
+        state.saved.unshift({
+          title: payload.title || "",
+          link: payload.link || "",
+          summary: payload.summary || "",
+          source: payload.source || "",
+          date: (state.data && state.data.date) || "",
+        });
+      }
+      persistSaved();
+      renderHighlights();
+      renderWire();
+      renderSavedPage();
+    }
+
+    function renderSavedPage() {
+      const el = document.getElementById("page-saved");
+      if (!el) return;
+      const list = state.saved || [];
+      el.innerHTML = `
+        <div class="chapter-head">
+          <div>
+            <div class="chapter-kicker">Saved</div>
+            <h2 class="chapter-title">收藏</h2>
+          </div>
+          <div class="chapter-meta">${list.length} 条</div>
+        </div>
+        ${list.length ? list.map(item => `
+          <article class="saved-row">
+            ${item.link ? `<a class="wire-title" href="${esc(item.link)}" target="_blank" rel="noopener">${esc(item.title)}</a>` : `<div class="wire-title">${esc(item.title)}</div>`}
+            ${item.summary ? `<div class="wire-summary">${esc(item.summary)}</div>` : ""}
+            <div class="wire-meta"><span>${esc(item.source || "")}</span><span>${esc(item.date || "")}</span></div>
+            <button type="button" class="save-btn is-saved" data-save-title="${esc(item.title)}" data-save-link="${esc(item.link || "")}" data-save-summary="${esc(item.summary || "")}" data-save-source="${esc(item.source || "")}">取消收藏</button>
+          </article>
+        `).join("") : `<div class="empty-state">还没有收藏。在焦点或情报里点「收藏」，条目会留在这里。</div>`}
+      `;
+    }
+
+    function renderMePage() {
+      const el = document.getElementById("page-me");
+      if (!el) return;
+      const d = state.data || {};
+      const dates = (state.archive || []).map(item => item.date).filter(Boolean);
+      el.innerHTML = `
+        <div class="chapter-head">
+          <div>
+            <div class="chapter-kicker">Profile</div>
+            <h2 class="chapter-title">我的</h2>
+          </div>
+          <div class="chapter-meta">${esc(d.date || "")}</div>
+        </div>
+        <div class="me-card">
+          <h3>刊期</h3>
+          <p class="wire-summary">切换后继续阅读所选刊期。</p>
+          <div class="me-row">
+            <select id="me-date-select" class="date-select" title="切换历史刊期">
+              ${dates.map(date => `<option value="${esc(date)}" ${date === d.date ? "selected" : ""}>${esc(date)}</option>`).join("")}
+            </select>
+          </div>
+        </div>
+        <div class="me-card">
+          <h3>阅读设置</h3>
+          <div class="me-row">
+            <button type="button" id="me-theme">${state.theme === "dark" ? "浅色模式" : "深色模式"}</button>
+            <button type="button" id="me-color">${state.colorMode === "cn" ? "绿涨红跌" : "红涨绿跌"}</button>
+            <button type="button" id="me-sound" aria-pressed="${state.soundOn ? "true" : "false"}">${state.soundOn ? "关闭声音" : "开启声音"}</button>
+          </div>
+        </div>
+        <div class="me-card">
+          <h3>本期</h3>
+          <p class="wire-summary">覆盖 ${(d.stats && d.stats.succeeded_sources) || 0} 个信源，收录 ${(d.stats && d.stats.total_items) || 0} 条情报。</p>
+        </div>
+      `;
+      const dateSel = document.getElementById("me-date-select");
+      if (dateSel) {
+        dateSel.addEventListener("change", () => {
+          const main = document.getElementById("date-select");
+          if (!main) return;
+          main.value = dateSel.value;
+          main.dispatchEvent(new Event("change"));
+        });
+      }
+      const themeBtn = document.getElementById("me-theme");
+      if (themeBtn) themeBtn.addEventListener("click", () => {
+        document.getElementById("theme-toggle").click();
+        renderMePage();
+      });
+      const colorBtn = document.getElementById("me-color");
+      if (colorBtn) colorBtn.addEventListener("click", () => {
+        document.getElementById("color-toggle").click();
+        renderMePage();
+      });
+      const soundBtn = document.getElementById("me-sound");
+      if (soundBtn) soundBtn.addEventListener("click", () => toggleLensSound());
+    }
+
+    function syncAppChrome() {
+      const mobile = isMobileApp();
+      document.documentElement.classList.toggle("app-pages", mobile);
+      document.documentElement.classList.toggle("lens-ready", mobile);
+      document.documentElement.setAttribute("data-app-page", state.appPage || "home");
+    }
+
+    function setAppPage(index, opts) {
+      const pages = ["home", "discover", "messages", "saved", "me"];
+      const next = pages[Math.max(0, Math.min(4, Number(index) || 0))];
+      const changed = state.appPage !== next;
+      state.appPage = next;
+      if (next === "saved") renderSavedPage();
+      if (next === "me") renderMePage();
+      syncAppChrome();
+      if (opts && opts.syncNav && changed && state.lensPlayer && state.lensPlayer.index !== pages.indexOf(next)) {
+        state.lensPlayer.select(pages.indexOf(next));
+      }
+      if ((!opts || opts.scroll !== false) && (changed || (opts && opts.scroll))) {
+        window.scrollTo(0, 0);
+      }
+      const live = document.getElementById("lens-live");
+      if (live) live.textContent = ["首页", "发现", "消息", "收藏", "我的"][pages.indexOf(next)];
+    }
+
+    async function toggleLensSound() {
+      const sound = window.navSound;
+      if (!sound) return;
+      const next = !state.soundOn;
+      const on = await sound.enable(next);
+      state.soundOn = Boolean(on);
+      renderMePage();
+    }
+
+    function sizeLensCanvas() {
+      const canvas = document.getElementById("lens-nav");
+      if (!canvas) return;
+      const dpr = Math.min(2, window.devicePixelRatio || 1);
+      const w = Math.round(1440 * dpr);
+      const h = Math.round(600 * dpr);
+      if (canvas.width !== w || canvas.height !== h) {
+        canvas.width = w;
+        canvas.height = h;
+      }
+      if (state.lensPlayer) state.lensPlayer.redraw();
+    }
+
+    function mountLensNav() {
+      const canvas = document.getElementById("lens-nav");
+      if (!canvas || !window.XiaxiaNav || !window.XiaxiaNav.lens) return;
+      sizeLensCanvas();
+      state.lensPlayer = window.XiaxiaNav.lens.mount(canvas, {
+        initial: 0,
+        compact: true,
+        transparent: true,
+        onChange(index) { setAppPage(index, { scroll: true, syncNav: false }); },
+        onReselect() { window.scrollTo({ top: 0, behavior: reduceMotion() ? "auto" : "smooth" }); },
+        onSound(kind, n) { if (window.navSound) window.navSound.play(4, kind, n); },
+      });
+      syncAppChrome();
+    }
+
     function observeReveals() {
       if (state.revealObserver) {
         state.revealObserver.disconnect();
@@ -1349,29 +2023,29 @@ _HTML_TEMPLATE = r"""<!DOCTYPE html>
       nodes.forEach(n => io.observe(n));
     }
 
-    function observeChapters() {
-      if (state.chapterObserver) {
-        state.chapterObserver.disconnect();
-        state.chapterObserver = null;
-      }
-      const ids = chapterList().map(ch => ch.id);
+    function syncActiveChapter(animate) {
       const navH = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--nav-h")) || 78;
-      if (!("IntersectionObserver" in window)) return;
-      const io = new IntersectionObserver((entries) => {
-        const visible = entries
-          .filter(e => e.isIntersecting)
-          .sort((a, b) => b.intersectionRatio - a.intersectionRatio)[0];
-        if (!visible) return;
-        state.activeChapter = visible.target.id;
-        document.querySelectorAll("[data-jump]").forEach(btn => {
-          btn.classList.toggle("active", btn.getAttribute("data-jump") === state.activeChapter);
-        });
-      }, { rootMargin: `-${Math.round(navH + 8)}px 0px -55% 0px`, threshold: [0.1, 0.25, 0.5] });
-      state.chapterObserver = io;
+      const ids = chapterList().map(ch => ch.id);
+      let current = ids[0];
       ids.forEach(id => {
         const el = document.getElementById(id);
-        if (el) io.observe(el);
+        if (!el || el.style.display === "none") return;
+        if (el.getBoundingClientRect().top - navH - 18 <= 0) current = id;
       });
+      if (current === state.activeChapter) return;
+      state.activeChapter = current;
+      document.querySelectorAll("[data-jump]").forEach(btn => {
+        btn.classList.toggle("active", btn.getAttribute("data-jump") === state.activeChapter);
+      });
+      syncChapterInk(Boolean(animate));
+    }
+
+    function observeChapters() {
+      if (!state.chapterScrollBound) {
+        window.addEventListener("scroll", () => syncActiveChapter(true), { passive: true });
+        state.chapterScrollBound = true;
+      }
+      syncActiveChapter(false);
     }
 
     function renderAllSections() {
@@ -1385,9 +2059,13 @@ _HTML_TEMPLATE = r"""<!DOCTYPE html>
       renderWire();
       renderNav();
       renderFooter();
+      renderSavedPage();
+      renderMePage();
       measureNav();
       observeReveals();
       observeChapters();
+      syncAppChrome();
+      requestAnimationFrame(() => syncChapterInk(false));
     }
 
     async function loadDate(dateStr) {
@@ -1404,7 +2082,8 @@ _HTML_TEMPLATE = r"""<!DOCTYPE html>
         state.wireOpen = Boolean(state.query);
         renderDateSelector();
         renderAllSections();
-        window.scrollTo({ top: 0, behavior: reduceMotion() ? "auto" : "smooth" });
+        pulseDateSwitch();
+        setCoverLocked(!coverAlreadyEntered());
         return;
       }
       if (!window.location.protocol.startsWith("http")) {
@@ -1429,7 +2108,8 @@ _HTML_TEMPLATE = r"""<!DOCTYPE html>
         state.wireOpen = Boolean(state.query);
         renderDateSelector();
         renderAllSections();
-        window.scrollTo({ top: 0, behavior: reduceMotion() ? "auto" : "smooth" });
+        pulseDateSwitch();
+        setCoverLocked(!coverAlreadyEntered());
       } catch (err) {
         banner.hidden = false;
         banner.textContent = "无法载入 " + dateStr + " 刊期：" + (err && err.message ? err.message : err);
@@ -1479,14 +2159,36 @@ _HTML_TEMPLATE = r"""<!DOCTYPE html>
       document.getElementById("progress-bar").style.width = Math.min(100, Math.max(0, pct)) + "%";
     }, { passive: true });
 
-    window.addEventListener("resize", measureNav);
+    window.addEventListener("resize", () => {
+      measureNav();
+      syncChapterInk(false);
+      sizeLensCanvas();
+      syncAppChrome();
+    });
     if ("ResizeObserver" in window) {
       new ResizeObserver(measureNav).observe(document.getElementById("site-nav"));
     }
 
+    document.addEventListener("click", (ev) => {
+      const btn = ev.target.closest && ev.target.closest(".save-btn");
+      if (!btn) return;
+      ev.preventDefault();
+      ev.stopPropagation();
+      toggleSaved({
+        title: btn.getAttribute("data-save-title") || "",
+        link: btn.getAttribute("data-save-link") || "",
+        summary: btn.getAttribute("data-save-summary") || "",
+        source: btn.getAttribute("data-save-source") || "",
+      });
+    });
+
+    loadSaved();
     applyTheme();
+    setCoverLocked(!coverAlreadyEntered());
     renderDateSelector();
     renderAllSections();
+    mountLensNav();
+    if (!state.coverLocked) window.scrollTo(0, 0);
 
     const params = new URLSearchParams(window.location.search);
     const reqDate = params.get("date");

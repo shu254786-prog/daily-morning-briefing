@@ -275,7 +275,7 @@
       justify-content: flex-start;
       padding: 18vh max(28px, calc(50vw - 590px)) 64px;
       border: 0;
-      background: #1b4d78;
+      background: #1a2430;
       color: #f7f1e6;
       cursor: pointer;
     }
@@ -291,21 +291,24 @@
       width: 100%;
       height: 100%;
       display: block;
+      object-fit: cover;
+      object-position: center 62%;
       z-index: 0;
       pointer-events: none;
+      background: #1a2430 url("media/cover-ocean.jpg") center 62% / cover no-repeat;
     }
     .cover-glow {
       position: absolute;
       inset: 0;
       pointer-events: none;
-      z-index: 0;
-      background: linear-gradient(180deg, rgba(10, 28, 48, 0.18), transparent 34%, transparent 62%, rgba(8, 22, 38, 0.22));
+      z-index: 1;
+      background: linear-gradient(180deg, rgba(8, 16, 28, 0.34), transparent 36%, transparent 72%, rgba(8, 16, 28, 0.16));
     }
     .cover-kicker,
     .cover-title,
     .cover-date,
     .cover-lead,
-    .cover-enter { position: relative; z-index: 1; }
+    .cover-enter { position: relative; z-index: 2; }
     .cover-kicker {
       font-size: 11px;
       letter-spacing: 0.22em;
@@ -1492,114 +1495,20 @@ registry[spec.key]=Object.freeze({mount,demo,draw:demo,duration,sections:Object.
       document.documentElement.style.setProperty("--nav-h", (hidden ? 0 : nav.offsetHeight) + "px");
     }
 
-    const coverOcean = { raf: 0 };
-
     function stopCoverOcean() {
-      if (coverOcean.raf) cancelAnimationFrame(coverOcean.raf);
-      coverOcean.raf = 0;
-    }
-
-    function sizeCoverOcean() {
-      const canvas = document.getElementById("cover-ocean");
-      if (!canvas) return null;
-      const dpr = Math.min(2, window.devicePixelRatio || 1);
-      const w = Math.max(1, canvas.clientWidth || window.innerWidth);
-      const h = Math.max(1, canvas.clientHeight || window.innerHeight);
-      const nw = Math.round(w * dpr);
-      const nh = Math.round(h * dpr);
-      if (canvas.width !== nw || canvas.height !== nh) {
-        canvas.width = nw;
-        canvas.height = nh;
-      }
-      return canvas;
-    }
-
-    function paintCoverOcean(time) {
-      const canvas = sizeCoverOcean();
-      if (!canvas) return;
-      const ctx = canvas.getContext("2d");
-      const w = canvas.width;
-      const h = canvas.height;
-      const mobile = w / Math.max(1, h) < 0.86;
-      const horizon = h * (mobile ? 0.63 : 0.58);
-      const sky = ctx.createLinearGradient(0, 0, 0, horizon);
-      sky.addColorStop(0, "#163e68");
-      sky.addColorStop(0.38, "#4f8fba");
-      sky.addColorStop(0.72, "#c9b79a");
-      sky.addColorStop(1, "#efc08a");
-      ctx.fillStyle = sky;
-      ctx.fillRect(0, 0, w, h);
-
-      const sunX = w * (mobile ? 0.7 : 0.74);
-      const sunY = horizon - h * 0.055;
-      const sun = ctx.createRadialGradient(sunX, sunY, 0, sunX, sunY, h * 0.24);
-      sun.addColorStop(0, "rgba(255, 236, 196, 0.96)");
-      sun.addColorStop(0.16, "rgba(255, 196, 118, 0.42)");
-      sun.addColorStop(1, "rgba(255, 176, 92, 0)");
-      ctx.fillStyle = sun;
-      ctx.fillRect(0, 0, w, horizon + 8);
-
-      ctx.fillStyle = "rgba(255, 248, 236, 0.10)";
-      for (let i = 0; i < 4; i++) {
-        const cx = ((i * 0.27 + 0.12) * w + time * (6 + i)) % (w + 120) - 60;
-        const cy = horizon * (0.18 + (i % 3) * 0.11);
-        ctx.beginPath();
-        ctx.ellipse(cx, cy, w * (0.16 + i * 0.02), h * 0.018, 0, 0, Math.PI * 2);
-        ctx.fill();
-      }
-
-      const water = ctx.createLinearGradient(0, horizon, 0, h);
-      water.addColorStop(0, "#1d4f73");
-      water.addColorStop(0.35, "#123a58");
-      water.addColorStop(1, "#0b2438");
-      ctx.fillStyle = water;
-      ctx.fillRect(0, horizon - 2, w, h - horizon + 2);
-
-      const layers = [
-        { amp: h * 0.006, freq: 0.028, speed: 0.9, y: 0, color: "rgba(92, 148, 176, 0.42)" },
-        { amp: h * 0.009, freq: 0.02, speed: 1.15, y: h * 0.018, color: "rgba(34, 86, 118, 0.62)" },
-        { amp: h * 0.012, freq: 0.015, speed: 0.86, y: h * 0.046, color: "rgba(18, 56, 84, 0.82)" },
-        { amp: h * 0.016, freq: 0.011, speed: 0.62, y: h * 0.09, color: "rgba(10, 34, 54, 0.94)" },
-      ];
-      layers.forEach((layer, idx) => {
-        ctx.beginPath();
-        ctx.moveTo(0, h);
-        ctx.lineTo(0, horizon + layer.y);
-        for (let x = 0; x <= w; x += 3) {
-          const y = horizon + layer.y
-            + Math.sin(x * layer.freq + time * layer.speed + idx) * layer.amp
-            + Math.sin(x * layer.freq * 2.2 + time * layer.speed * 1.3) * layer.amp * 0.38;
-          ctx.lineTo(x, y);
-        }
-        ctx.lineTo(w, h);
-        ctx.closePath();
-        ctx.fillStyle = layer.color;
-        ctx.fill();
-      });
-
-      ctx.fillStyle = "rgba(255, 236, 196, 0.55)";
-      for (let i = 0; i < 28; i++) {
-        const px = ((i * 97) % 1000) / 1000 * w;
-        const py = horizon + ((i * 53) % 180) / 180 * (h - horizon) * 0.72;
-        const twinkle = 0.25 + 0.75 * Math.abs(Math.sin(time * 1.7 + i));
-        ctx.globalAlpha = twinkle * 0.7;
-        ctx.fillRect(px, py, 1.6, 1.6);
-      }
-      ctx.globalAlpha = 1;
+      const video = document.getElementById("cover-ocean");
+      if (video && video.pause) video.pause();
     }
 
     function startCoverOcean() {
-      stopCoverOcean();
-      if (!state.coverLocked) return;
-      const tick = (now) => {
-        if (!state.coverLocked) {
-          stopCoverOcean();
-          return;
-        }
-        paintCoverOcean(reduceMotion() ? 8 : now / 1000);
-        if (!reduceMotion()) coverOcean.raf = requestAnimationFrame(tick);
-      };
-      tick(0);
+      const video = document.getElementById("cover-ocean");
+      if (!video || !state.coverLocked) return;
+      if (reduceMotion()) {
+        video.pause();
+        return;
+      }
+      const play = video.play();
+      if (play && play.catch) play.catch(() => {});
     }
 
     function bindNavAutoHide() {
@@ -1910,7 +1819,9 @@ registry[spec.key]=Object.freeze({mount,demo,draw:demo,duration,sections:Object.
       const coverDate = formatCoverDate(d.date || "");
       document.getElementById("hero-section").innerHTML = `
         <div class="cover">
-          <canvas class="cover-ocean" id="cover-ocean" aria-hidden="true"></canvas>
+          <video class="cover-ocean" id="cover-ocean" poster="media/cover-ocean.jpg" muted loop playsinline autoplay preload="auto" aria-hidden="true">
+            <source src="media/cover-ocean.mp4" type="video/mp4" />
+          </video>
           <div class="cover-glow" aria-hidden="true"></div>
           <p class="cover-kicker">Global Morning Briefing · 第 ${esc(issueNo)} 期</p>
           <h1 class="cover-title">全球情报晨报</h1>
@@ -2356,7 +2267,7 @@ registry[spec.key]=Object.freeze({mount,demo,draw:demo,duration,sections:Object.
     function renderFooter() {
       const d = state.data || {};
       document.getElementById("footer-info").textContent =
-        `全球情报晨报 · ${d.date || ""} · 更新于 ${d.generated_at || ""} · 覆盖 ${(d.stats && d.stats.succeeded_sources) || 0} 个信源`;
+        `全球情报晨报 · ${d.date || ""} · 更新于 ${d.generated_at || ""} · 覆盖 ${(d.stats && d.stats.succeeded_sources) || 0} 个信源 · 封面海面影像 Asad Ansari / Pexels`;
     }
 
     function savedStoreKey() {
@@ -2711,7 +2622,6 @@ registry[spec.key]=Object.freeze({mount,demo,draw:demo,duration,sections:Object.
       syncChapterInk(false);
       sizeLensCanvas();
       syncAppChrome();
-      if (state.coverLocked) paintCoverOcean(reduceMotion() ? 8 : performance.now() / 1000);
     });
     if ("ResizeObserver" in window) {
       new ResizeObserver(measureNav).observe(document.getElementById("site-nav"));

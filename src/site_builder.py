@@ -330,6 +330,7 @@ _HTML_TEMPLATE = r"""<!DOCTYPE html>
       position: sticky; top: 0; z-index: 100;
       padding: 12px 18px 10px;
       background: color-mix(in srgb, var(--paper) 88%, transparent);
+      transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1);
     }
     .capsule {
       max-width: 1180px; margin: 0 auto;
@@ -475,22 +476,47 @@ _HTML_TEMPLATE = r"""<!DOCTYPE html>
       border-bottom: 1px solid var(--rule);
       cursor: default;
     }
-    html.cover-locked .cover { cursor: pointer; }
+    html.cover-locked .site-nav { display: none; }
+    html.cover-locked #hero-section.reveal {
+      opacity: 1 !important;
+      transform: none !important;
+    }
+    html.cover-locked .footer { visibility: hidden; }
+    html.cover-locked .cover {
+      position: fixed;
+      inset: 0;
+      z-index: 180;
+      width: 100%;
+      margin: 0;
+      min-height: 100svh;
+      justify-content: flex-start;
+      padding: 18vh max(28px, calc(50vw - 590px)) 64px;
+      border: 0;
+      background: #1b4d78;
+      color: #f7f1e6;
+      cursor: pointer;
+    }
     html:not(.cover-locked) .cover { display: none; }
     html.cover-locked .cover-title,
     html.cover-locked .cover-date,
     html.cover-locked .cover-lead,
     html.cover-locked .cover-kicker,
     html.cover-locked .cover-enter { cursor: default; }
+    .cover-ocean {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+      z-index: 0;
+      pointer-events: none;
+    }
     .cover-glow {
       position: absolute;
-      inset: -18% -12% auto;
-      height: 72%;
+      inset: 0;
       pointer-events: none;
-      background: radial-gradient(ellipse at 50% 0%, rgba(255, 252, 246, 0.72), transparent 64%);
-    }
-    [data-theme="dark"] .cover-glow {
-      background: radial-gradient(ellipse at 50% 0%, rgba(237, 234, 227, 0.08), transparent 64%);
+      z-index: 0;
+      background: linear-gradient(180deg, rgba(10, 28, 48, 0.18), transparent 34%, transparent 62%, rgba(8, 22, 38, 0.22));
     }
     .cover-kicker,
     .cover-title,
@@ -501,7 +527,7 @@ _HTML_TEMPLATE = r"""<!DOCTYPE html>
       font-size: 11px;
       letter-spacing: 0.22em;
       text-transform: uppercase;
-      color: var(--muted);
+      color: rgba(247, 241, 230, 0.78);
       font-weight: 600;
       margin-bottom: 22px;
     }
@@ -512,12 +538,14 @@ _HTML_TEMPLATE = r"""<!DOCTYPE html>
       line-height: 1.08;
       letter-spacing: -0.03em;
       max-width: 8em;
+      color: #f8f4ec;
+      text-shadow: 0 10px 32px rgba(8, 24, 42, 0.28);
     }
     .cover-date {
       margin-top: 22px;
       font-family: var(--serif);
       font-size: clamp(1.05rem, 2.2vw, 1.35rem);
-      color: var(--ink-2);
+      color: rgba(247, 241, 230, 0.88);
       letter-spacing: 0.04em;
     }
     .cover-lead {
@@ -525,7 +553,7 @@ _HTML_TEMPLATE = r"""<!DOCTYPE html>
       max-width: 28em;
       font-family: var(--serif);
       font-style: italic;
-      color: var(--ink-2);
+      color: rgba(247, 241, 230, 0.82);
       font-size: clamp(1rem, 1.8vw, 1.18rem);
       line-height: 1.7;
     }
@@ -534,12 +562,12 @@ _HTML_TEMPLATE = r"""<!DOCTYPE html>
       margin-top: 36px;
       border: 0;
       background: transparent;
-      color: var(--muted);
+      color: rgba(247, 241, 230, 0.78);
       font-size: 12px;
       letter-spacing: 0.16em;
       text-transform: uppercase;
       padding: 0 0 4px;
-      border-bottom: 1px solid var(--rule);
+      border-bottom: 1px solid rgba(247, 241, 230, 0.42);
       pointer-events: none;
     }
     .issue-open { padding: 36px 0 10px; scroll-margin-top: calc(var(--nav-h) + 10px); }
@@ -849,7 +877,14 @@ _HTML_TEMPLATE = r"""<!DOCTYPE html>
       .hairline-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
       .page { padding: 4px 16px 64px; }
       .cover { padding: 36px 16px 44px; min-height: calc(100svh - var(--nav-h) - 4px); }
+      html.cover-locked .cover {
+        padding: 16vh 20px max(28px, env(safe-area-inset-bottom));
+      }
       .cover-title { max-width: none; }
+      html.nav-hidden:not(.cover-locked) .site-nav {
+        transform: translateY(-108%);
+        pointer-events: none;
+      }
       .issue-open { padding-top: 28px; }
     }
     @media (max-width: 680px) {
@@ -925,13 +960,22 @@ _HTML_TEMPLATE = r"""<!DOCTYPE html>
       .lens-dock {
         display: none;
         position: fixed; left: 0; right: 0; bottom: 0; z-index: 240;
-        padding: 0 0 env(safe-area-inset-bottom);
+        height: calc(72px + env(safe-area-inset-bottom));
+        padding: 0;
         pointer-events: none;
-        background: linear-gradient(to top, color-mix(in srgb, var(--paper) 88%, transparent), transparent);
+        background: transparent;
+        overflow: hidden;
       }
       html.lens-ready:not(.cover-locked) .lens-dock { display: block; }
       .lens-dock canvas {
-        display: block; width: 100%; height: auto; aspect-ratio: 1440 / 600;
+        display: block;
+        position: absolute;
+        left: 50%;
+        bottom: calc(env(safe-area-inset-bottom) - 34px);
+        width: 92%;
+        height: auto;
+        aspect-ratio: 1440 / 600;
+        transform: translateX(-50%);
         pointer-events: auto; touch-action: pan-y;
         background: transparent; outline: none;
       }
@@ -941,7 +985,7 @@ _HTML_TEMPLATE = r"""<!DOCTYPE html>
       }
       html.lens-ready:not(.cover-locked) .page,
       html.lens-ready:not(.cover-locked) .footer {
-        padding-bottom: calc(100vw * 600 / 1440 + 18px + env(safe-area-inset-bottom));
+        padding-bottom: calc(80px + env(safe-area-inset-bottom));
       }
     }
   </style>
@@ -1084,7 +1128,144 @@ _HTML_TEMPLATE = r"""<!DOCTYPE html>
     function measureNav() {
       const nav = document.getElementById("site-nav");
       if (!nav) return;
-      document.documentElement.style.setProperty("--nav-h", nav.offsetHeight + "px");
+      const hidden = document.documentElement.classList.contains("cover-locked")
+        || document.documentElement.classList.contains("nav-hidden");
+      document.documentElement.style.setProperty("--nav-h", (hidden ? 0 : nav.offsetHeight) + "px");
+    }
+
+    const coverOcean = { raf: 0 };
+
+    function stopCoverOcean() {
+      if (coverOcean.raf) cancelAnimationFrame(coverOcean.raf);
+      coverOcean.raf = 0;
+    }
+
+    function sizeCoverOcean() {
+      const canvas = document.getElementById("cover-ocean");
+      if (!canvas) return null;
+      const dpr = Math.min(2, window.devicePixelRatio || 1);
+      const w = Math.max(1, canvas.clientWidth || window.innerWidth);
+      const h = Math.max(1, canvas.clientHeight || window.innerHeight);
+      const nw = Math.round(w * dpr);
+      const nh = Math.round(h * dpr);
+      if (canvas.width !== nw || canvas.height !== nh) {
+        canvas.width = nw;
+        canvas.height = nh;
+      }
+      return canvas;
+    }
+
+    function paintCoverOcean(time) {
+      const canvas = sizeCoverOcean();
+      if (!canvas) return;
+      const ctx = canvas.getContext("2d");
+      const w = canvas.width;
+      const h = canvas.height;
+      const mobile = w / Math.max(1, h) < 0.86;
+      const horizon = h * (mobile ? 0.63 : 0.58);
+      const sky = ctx.createLinearGradient(0, 0, 0, horizon);
+      sky.addColorStop(0, "#163e68");
+      sky.addColorStop(0.38, "#4f8fba");
+      sky.addColorStop(0.72, "#c9b79a");
+      sky.addColorStop(1, "#efc08a");
+      ctx.fillStyle = sky;
+      ctx.fillRect(0, 0, w, h);
+
+      const sunX = w * (mobile ? 0.7 : 0.74);
+      const sunY = horizon - h * 0.055;
+      const sun = ctx.createRadialGradient(sunX, sunY, 0, sunX, sunY, h * 0.24);
+      sun.addColorStop(0, "rgba(255, 236, 196, 0.96)");
+      sun.addColorStop(0.16, "rgba(255, 196, 118, 0.42)");
+      sun.addColorStop(1, "rgba(255, 176, 92, 0)");
+      ctx.fillStyle = sun;
+      ctx.fillRect(0, 0, w, horizon + 8);
+
+      ctx.fillStyle = "rgba(255, 248, 236, 0.10)";
+      for (let i = 0; i < 4; i++) {
+        const cx = ((i * 0.27 + 0.12) * w + time * (6 + i)) % (w + 120) - 60;
+        const cy = horizon * (0.18 + (i % 3) * 0.11);
+        ctx.beginPath();
+        ctx.ellipse(cx, cy, w * (0.16 + i * 0.02), h * 0.018, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      const water = ctx.createLinearGradient(0, horizon, 0, h);
+      water.addColorStop(0, "#1d4f73");
+      water.addColorStop(0.35, "#123a58");
+      water.addColorStop(1, "#0b2438");
+      ctx.fillStyle = water;
+      ctx.fillRect(0, horizon - 2, w, h - horizon + 2);
+
+      const layers = [
+        { amp: h * 0.006, freq: 0.028, speed: 0.9, y: 0, color: "rgba(92, 148, 176, 0.42)" },
+        { amp: h * 0.009, freq: 0.02, speed: 1.15, y: h * 0.018, color: "rgba(34, 86, 118, 0.62)" },
+        { amp: h * 0.012, freq: 0.015, speed: 0.86, y: h * 0.046, color: "rgba(18, 56, 84, 0.82)" },
+        { amp: h * 0.016, freq: 0.011, speed: 0.62, y: h * 0.09, color: "rgba(10, 34, 54, 0.94)" },
+      ];
+      layers.forEach((layer, idx) => {
+        ctx.beginPath();
+        ctx.moveTo(0, h);
+        ctx.lineTo(0, horizon + layer.y);
+        for (let x = 0; x <= w; x += 3) {
+          const y = horizon + layer.y
+            + Math.sin(x * layer.freq + time * layer.speed + idx) * layer.amp
+            + Math.sin(x * layer.freq * 2.2 + time * layer.speed * 1.3) * layer.amp * 0.38;
+          ctx.lineTo(x, y);
+        }
+        ctx.lineTo(w, h);
+        ctx.closePath();
+        ctx.fillStyle = layer.color;
+        ctx.fill();
+      });
+
+      ctx.fillStyle = "rgba(255, 236, 196, 0.55)";
+      for (let i = 0; i < 28; i++) {
+        const px = ((i * 97) % 1000) / 1000 * w;
+        const py = horizon + ((i * 53) % 180) / 180 * (h - horizon) * 0.72;
+        const twinkle = 0.25 + 0.75 * Math.abs(Math.sin(time * 1.7 + i));
+        ctx.globalAlpha = twinkle * 0.7;
+        ctx.fillRect(px, py, 1.6, 1.6);
+      }
+      ctx.globalAlpha = 1;
+    }
+
+    function startCoverOcean() {
+      stopCoverOcean();
+      if (!state.coverLocked) return;
+      const tick = (now) => {
+        if (!state.coverLocked) {
+          stopCoverOcean();
+          return;
+        }
+        paintCoverOcean(reduceMotion() ? 8 : now / 1000);
+        if (!reduceMotion()) coverOcean.raf = requestAnimationFrame(tick);
+      };
+      tick(0);
+    }
+
+    function bindNavAutoHide() {
+      let lastY = window.scrollY || 0;
+      const reveal = () => {
+        document.documentElement.classList.remove("nav-hidden");
+        measureNav();
+      };
+      window.addEventListener("scroll", () => {
+        if (!isMobileApp() || state.coverLocked) {
+          reveal();
+          lastY = window.scrollY || 0;
+          return;
+        }
+        const y = window.scrollY || 0;
+        if (y < 28) reveal();
+        else if (y > lastY + 8) {
+          document.documentElement.classList.add("nav-hidden");
+          measureNav();
+        } else if (y < lastY - 8) reveal();
+        lastY = y;
+      }, { passive: true });
+      document.addEventListener("focusin", (ev) => {
+        if (ev.target && ev.target.closest && ev.target.closest(".site-nav")) reveal();
+      });
     }
 
     const inkBank = {};
@@ -1263,15 +1444,20 @@ _HTML_TEMPLATE = r"""<!DOCTYPE html>
       if (locked && coverAlreadyEntered()) locked = false;
       state.coverLocked = Boolean(locked);
       document.documentElement.classList.toggle("cover-locked", state.coverLocked);
+      document.documentElement.classList.remove("nav-hidden");
       if (state.coverLocked) {
         window.scrollTo(0, 0);
         setAppPage(0, { scroll: false, syncNav: true });
+        startCoverOcean();
+      } else {
+        stopCoverOcean();
       }
       syncAppChrome();
     }
 
     function isCoverBlankTarget(target) {
       if (!target || !target.closest) return false;
+      if (target.closest(".cover-ocean, .cover-glow")) return Boolean(target.closest(".cover"));
       if (target.closest(".site-nav, .chapter-rail, .lens-dock, .cover-title, .cover-date, .cover-lead, .cover-kicker, .cover-enter, a, button, input, select, textarea, canvas")) return false;
       return Boolean(target.closest(".cover, .page, body"));
     }
@@ -1365,6 +1551,7 @@ _HTML_TEMPLATE = r"""<!DOCTYPE html>
       const coverDate = formatCoverDate(d.date || "");
       document.getElementById("hero-section").innerHTML = `
         <div class="cover">
+          <canvas class="cover-ocean" id="cover-ocean" aria-hidden="true"></canvas>
           <div class="cover-glow" aria-hidden="true"></div>
           <p class="cover-kicker">Global Morning Briefing · 第 ${esc(issueNo)} 期</p>
           <h1 class="cover-title">全球情报晨报</h1>
@@ -2061,6 +2248,7 @@ _HTML_TEMPLATE = r"""<!DOCTYPE html>
       renderFooter();
       renderSavedPage();
       renderMePage();
+      if (state.coverLocked) startCoverOcean();
       measureNav();
       observeReveals();
       observeChapters();
@@ -2164,6 +2352,7 @@ _HTML_TEMPLATE = r"""<!DOCTYPE html>
       syncChapterInk(false);
       sizeLensCanvas();
       syncAppChrome();
+      if (state.coverLocked) paintCoverOcean(reduceMotion() ? 8 : performance.now() / 1000);
     });
     if ("ResizeObserver" in window) {
       new ResizeObserver(measureNav).observe(document.getElementById("site-nav"));
@@ -2184,6 +2373,7 @@ _HTML_TEMPLATE = r"""<!DOCTYPE html>
 
     loadSaved();
     applyTheme();
+    bindNavAutoHide();
     setCoverLocked(!coverAlreadyEntered());
     renderDateSelector();
     renderAllSections();

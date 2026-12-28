@@ -205,6 +205,7 @@ def render_html(payload: Dict[str, Any], archive_index: List[Dict[str, Any]]) ->
         .replace("__ARCHIVE_INDEX_JSON__", _safe_json_for_html(archive_index))
         .replace("__XIAXIA_LENS_JS__", _read_xiaxia_asset("37-nav-lens.js"))
         .replace("__XIAXIA_SOUND_JS__", _read_xiaxia_asset("nav-sound.js"))
+        .replace("__COVER_OCEAN_JS__", (Path(__file__).resolve().parent / "cover_ocean.js").read_text(encoding="utf-8"))
     )
 
 
@@ -471,11 +472,27 @@ _HTML_TEMPLATE = r"""<!DOCTYPE html>
     }
 
     .masthead { padding: 0 0 8px; }
-    html.cover-locked,
-    html.cover-locked body {
+    html.cover-locked:not(.cover-dive),
+    html.cover-locked:not(.cover-dive) body {
       overflow: hidden;
       height: 100%;
       overscroll-behavior: none;
+    }
+    html.cover-locked.cover-dive,
+    html.cover-locked.cover-dive body {
+      overflow-x: hidden;
+      overflow-y: auto;
+      height: auto;
+      overscroll-behavior: none;
+    }
+    .cover-dive-spacer {
+      display: none;
+      pointer-events: none;
+      height: 0;
+    }
+    html.cover-dive .cover-dive-spacer {
+      display: block;
+      height: 240vh;
     }
     .cover {
       position: relative;
@@ -490,7 +507,8 @@ _HTML_TEMPLATE = r"""<!DOCTYPE html>
       border-bottom: 1px solid var(--rule);
       cursor: default;
     }
-    html.cover-locked .site-nav { display: none; }
+    html.cover-locked .site-nav,
+    html.cover-locked .chapter-rail { display: none; }
     html.cover-locked #hero-section.reveal {
       opacity: 1 !important;
       transform: none !important;
@@ -528,11 +546,72 @@ _HTML_TEMPLATE = r"""<!DOCTYPE html>
       pointer-events: none;
       background: #1a2430 url("media/cover-ocean.jpg") center 62% / cover no-repeat;
     }
+    .cover-ocean-gl {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: none;
+      z-index: 0;
+      pointer-events: none;
+    }
+    .cover-enter-scroll { display: none; }
     @media (min-width: 861px) {
       .cover-ocean {
         object-position: center 54%;
         background-image: url("media/cover-ocean-desktop.jpg");
         background-position: center 54%;
+      }
+      html.cover-gl .cover-ocean {
+        opacity: 1;
+        object-position: center calc(54% + var(--cover-dive, 0) * 42%);
+        transform: scale(calc(1 + var(--cover-dive, 0) * 0.18));
+        transform-origin: center 70%;
+      }
+      html.cover-gl .cover-ocean-gl { display: block; }
+      html.cover-gl .cover-glow {
+        background: linear-gradient(180deg, rgba(8, 16, 28, 0.10), transparent 28%, transparent 72%, rgba(8, 16, 28, 0.12));
+      }
+      html.cover-locked .cover-kicker { color: rgba(22, 50, 74, 0.72); }
+      html.cover-locked .cover-title {
+        color: #16324a;
+        text-shadow: none;
+      }
+      html.cover-locked .cover-date,
+      html.cover-locked .cover-lead { color: rgba(22, 50, 74, 0.82); }
+      html.cover-locked .cover-enter {
+        color: rgba(22, 50, 74, 0.72);
+        border-bottom-color: rgba(22, 50, 74, 0.35);
+      }
+      .cover-enter-tap { display: none; }
+      html.cover-locked .cover-enter-scroll {
+        display: block;
+        position: absolute;
+        right: 40px;
+        bottom: 36px;
+        margin: 0;
+        align-self: auto;
+        letter-spacing: 0.22em;
+        color: rgba(247, 241, 230, 0.86);
+        border-bottom-color: rgba(247, 241, 230, 0.42);
+        text-shadow: 0 6px 18px rgba(8, 24, 42, 0.4);
+      }
+      html.cover-diving .cover-kicker,
+      html.cover-diving .cover-title,
+      html.cover-diving .cover-date,
+      html.cover-diving .cover-lead,
+      html.cover-diving .cover-enter {
+        color: #f4f1ea;
+        text-shadow: 0 10px 32px rgba(8, 24, 42, 0.28);
+        border-bottom-color: rgba(247, 241, 230, 0.42);
+      }
+      html.cover-submerged .cover-kicker,
+      html.cover-submerged .cover-title,
+      html.cover-submerged .cover-date,
+      html.cover-submerged .cover-lead,
+      html.cover-submerged .cover-enter {
+        opacity: 0;
+        pointer-events: none;
       }
     }
     .cover-glow {
@@ -1041,6 +1120,7 @@ _HTML_TEMPLATE = r"""<!DOCTYPE html>
   </div>
 
   <aside class="chapter-rail" id="chapter-rail" aria-label="章节定位"></aside>
+  <div class="cover-dive-spacer" id="cover-dive-spacer" aria-hidden="true"></div>
 
   <main class="page">
     <div class="archive-banner" id="archive-banner" hidden></div>
@@ -1070,6 +1150,7 @@ _HTML_TEMPLATE = r"""<!DOCTYPE html>
        Copyright (c) 2026 夏夏的AI灵感 */
     __XIAXIA_LENS_JS__
     __XIAXIA_SOUND_JS__
+    __COVER_OCEAN_JS__
 
     const state = {
       data: window.__INITIAL_BRIEFING__,
@@ -1091,6 +1172,7 @@ _HTML_TEMPLATE = r"""<!DOCTYPE html>
       chapterScrollBound: false,
       coverLocked: true,
       coverGateBound: false,
+      oceanGl: null,
       appPage: "home",
       saved: [],
       lensPlayer: null,
@@ -1157,9 +1239,65 @@ _HTML_TEMPLATE = r"""<!DOCTYPE html>
       document.documentElement.style.setProperty("--nav-h", (hidden ? 0 : nav.offsetHeight) + "px");
     }
 
+    function isDesktopCover() {
+      return window.matchMedia("(min-width: 861px)").matches;
+    }
+
+    function stopCoverOceanGl() {
+      document.documentElement.classList.remove("cover-gl", "cover-dive", "cover-diving", "cover-submerged");
+      document.documentElement.style.removeProperty("--cover-dive");
+      if (state.oceanGl && state.oceanGl.destroy) {
+        try { state.oceanGl.destroy(); } catch (err) {}
+      }
+      state.oceanGl = null;
+    }
+
+    function coverDiveProgress() {
+      const spacer = document.getElementById("cover-dive-spacer");
+      if (!spacer || spacer.offsetHeight < 8) return 0;
+      const max = Math.max(1, spacer.offsetHeight - window.innerHeight);
+      return Math.min(1, Math.max(0, (window.scrollY || 0) / max));
+    }
+
+    function syncCoverDive() {
+      if (!state.coverLocked || !isDesktopCover()) return 0;
+      const dive = coverDiveProgress();
+      document.documentElement.style.setProperty("--cover-dive", String(dive));
+      document.documentElement.classList.toggle("cover-diving", dive > 0.08);
+      document.documentElement.classList.toggle("cover-submerged", dive > 0.38);
+      if (state.oceanGl && state.oceanGl.setDive) state.oceanGl.setDive(dive);
+      if (dive >= 0.97) enterFromCover();
+      return dive;
+    }
+
+    function startCoverOceanGl() {
+      const canvas = document.getElementById("cover-ocean-gl");
+      if (!canvas || !window.CoverOcean || !isDesktopCover()) return false;
+      document.documentElement.classList.add("cover-gl", "cover-dive");
+      if (state.oceanGl) {
+        syncCoverDive();
+        return true;
+      }
+      try {
+        state.oceanGl = window.CoverOcean.mount(canvas, {
+          getDive: coverDiveProgress,
+          reducedMotion: reduceMotion()
+        });
+      } catch (err) {
+        state.oceanGl = null;
+      }
+      if (!state.oceanGl) {
+        document.documentElement.classList.remove("cover-gl");
+        return false;
+      }
+      syncCoverDive();
+      return true;
+    }
+
     function stopCoverOcean() {
       const video = document.getElementById("cover-ocean");
       if (video && video.pause) video.pause();
+      stopCoverOceanGl();
     }
 
     function coverOceanAsset(kind) {
@@ -1180,8 +1318,10 @@ _HTML_TEMPLATE = r"""<!DOCTYPE html>
     }
 
     function startCoverOcean() {
+      if (!state.coverLocked) return;
+      startCoverOceanGl();
       const video = document.getElementById("cover-ocean");
-      if (!video || !state.coverLocked) return;
+      if (!video) return;
       syncCoverOceanSource();
       if (reduceMotion()) {
         video.pause();
@@ -1399,6 +1539,7 @@ _HTML_TEMPLATE = r"""<!DOCTYPE html>
         startCoverOcean();
       } else {
         stopCoverOcean();
+        window.scrollTo(0, 0);
       }
       syncAppChrome();
     }
@@ -1416,6 +1557,7 @@ _HTML_TEMPLATE = r"""<!DOCTYPE html>
       setCoverLocked(false);
       setAppPage(0, { scroll: false, syncNav: true });
       window.scrollTo(0, 0);
+      requestAnimationFrame(() => window.scrollTo(0, 0));
     }
 
     function bindCoverGate() {
@@ -1423,22 +1565,30 @@ _HTML_TEMPLATE = r"""<!DOCTYPE html>
       state.coverGateBound = true;
       document.addEventListener("click", (ev) => {
         if (!state.coverLocked) return;
+        if (isDesktopCover()) return;
         if (isCoverBlankTarget(ev.target)) enterFromCover();
       });
       const blockScroll = (ev) => {
         if (!state.coverLocked) return;
+        if (isDesktopCover()) return;
         ev.preventDefault();
       };
       window.addEventListener("wheel", blockScroll, { passive: false });
       window.addEventListener("touchmove", blockScroll, { passive: false });
       window.addEventListener("keydown", (ev) => {
         if (!state.coverLocked) return;
+        if (isDesktopCover()) return;
         if (["ArrowDown", "ArrowUp", "PageDown", "PageUp", "Home", "End", " "].includes(ev.key)) {
           ev.preventDefault();
         }
       });
       window.addEventListener("scroll", () => {
-        if (state.coverLocked && window.scrollY > 0) window.scrollTo(0, 0);
+        if (!state.coverLocked) return;
+        if (isDesktopCover()) {
+          syncCoverDive();
+          return;
+        }
+        if (window.scrollY > 0) window.scrollTo(0, 0);
       }, { passive: true });
     }
 
@@ -1500,12 +1650,14 @@ _HTML_TEMPLATE = r"""<!DOCTYPE html>
       document.getElementById("hero-section").innerHTML = `
         <div class="cover">
           <video class="cover-ocean" id="cover-ocean" muted loop playsinline autoplay preload="auto" aria-hidden="true"></video>
+          <canvas class="cover-ocean-gl" id="cover-ocean-gl" aria-hidden="true"></canvas>
           <div class="cover-glow" aria-hidden="true"></div>
           <p class="cover-kicker">Global Morning Briefing · 第 ${esc(issueNo)} 期</p>
           <h1 class="cover-title">全球情报晨报</h1>
           <p class="cover-date">${esc(coverDate)}</p>
           <p class="cover-lead">一份按编辑部节奏编排的隔夜全球情报。</p>
-          <p class="cover-enter">点击空白处开始阅读</p>
+          <p class="cover-enter cover-enter-tap">点击空白处开始阅读</p>
+          <p class="cover-enter cover-enter-scroll">向下滚动，进入海洋</p>
         </div>
         <div class="issue-open" id="issue-open">
           <div class="mast-top">
@@ -2184,6 +2336,10 @@ _HTML_TEMPLATE = r"""<!DOCTYPE html>
     }
 
     function renderAllSections() {
+      if (state.oceanGl) {
+        try { state.oceanGl.destroy(); } catch (err) {}
+        state.oceanGl = null;
+      }
       renderHero();
       renderAiInsights();
       renderHighlights();
@@ -2301,6 +2457,7 @@ _HTML_TEMPLATE = r"""<!DOCTYPE html>
       sizeLensCanvas();
       syncAppChrome();
       if (state.coverLocked) startCoverOcean();
+      if (state.coverLocked && isDesktopCover()) syncCoverDive();
     });
     if ("ResizeObserver" in window) {
       new ResizeObserver(measureNav).observe(document.getElementById("site-nav"));

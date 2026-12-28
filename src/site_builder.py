@@ -190,7 +190,7 @@ def _copy_cover_media(output_dir: Path) -> None:
     src_dir = Path(__file__).resolve().parent / "media"
     dest_dir = output_dir / "media"
     dest_dir.mkdir(parents=True, exist_ok=True)
-    for name in ("cover-ocean.mp4", "cover-ocean.jpg"):
+    for name in ("cover-ocean.mp4", "cover-ocean.jpg", "cover-ocean-desktop.mp4", "cover-ocean-desktop.jpg"):
         src = src_dir / name
         if src.exists():
             dest = dest_dir / name
@@ -527,6 +527,13 @@ _HTML_TEMPLATE = r"""<!DOCTYPE html>
       z-index: 0;
       pointer-events: none;
       background: #1a2430 url("media/cover-ocean.jpg") center 62% / cover no-repeat;
+    }
+    @media (min-width: 861px) {
+      .cover-ocean {
+        object-position: center 54%;
+        background-image: url("media/cover-ocean-desktop.jpg");
+        background-position: center 54%;
+      }
     }
     .cover-glow {
       position: absolute;
@@ -1155,9 +1162,27 @@ _HTML_TEMPLATE = r"""<!DOCTYPE html>
       if (video && video.pause) video.pause();
     }
 
+    function coverOceanAsset(kind) {
+      const desktop = window.matchMedia("(min-width: 861px)").matches;
+      if (kind === "poster") return desktop ? "media/cover-ocean-desktop.jpg" : "media/cover-ocean.jpg";
+      return desktop ? "media/cover-ocean-desktop.mp4" : "media/cover-ocean.mp4";
+    }
+
+    function syncCoverOceanSource() {
+      const video = document.getElementById("cover-ocean");
+      if (!video) return;
+      const next = coverOceanAsset("video");
+      if (video.getAttribute("data-src") === next) return;
+      video.setAttribute("data-src", next);
+      video.poster = coverOceanAsset("poster");
+      video.src = next;
+      video.load();
+    }
+
     function startCoverOcean() {
       const video = document.getElementById("cover-ocean");
       if (!video || !state.coverLocked) return;
+      syncCoverOceanSource();
       if (reduceMotion()) {
         video.pause();
         return;
@@ -1474,9 +1499,7 @@ _HTML_TEMPLATE = r"""<!DOCTYPE html>
       const coverDate = formatCoverDate(d.date || "");
       document.getElementById("hero-section").innerHTML = `
         <div class="cover">
-          <video class="cover-ocean" id="cover-ocean" poster="media/cover-ocean.jpg" muted loop playsinline autoplay preload="auto" aria-hidden="true">
-            <source src="media/cover-ocean.mp4" type="video/mp4" />
-          </video>
+          <video class="cover-ocean" id="cover-ocean" muted loop playsinline autoplay preload="auto" aria-hidden="true"></video>
           <div class="cover-glow" aria-hidden="true"></div>
           <p class="cover-kicker">Global Morning Briefing · 第 ${esc(issueNo)} 期</p>
           <h1 class="cover-title">全球情报晨报</h1>
@@ -1922,7 +1945,7 @@ _HTML_TEMPLATE = r"""<!DOCTYPE html>
     function renderFooter() {
       const d = state.data || {};
       document.getElementById("footer-info").textContent =
-        `全球情报晨报 · ${d.date || ""} · 更新于 ${d.generated_at || ""} · 覆盖 ${(d.stats && d.stats.succeeded_sources) || 0} 个信源 · 封面海面影像 Asad Ansari / Pexels`;
+        `全球情报晨报 · ${d.date || ""} · 更新于 ${d.generated_at || ""} · 覆盖 ${(d.stats && d.stats.succeeded_sources) || 0} 个信源 · 封面海面影像 Asad Ansari、James Cheney / Pexels`;
     }
 
     function savedStoreKey() {
@@ -2277,6 +2300,7 @@ _HTML_TEMPLATE = r"""<!DOCTYPE html>
       syncChapterInk(false);
       sizeLensCanvas();
       syncAppChrome();
+      if (state.coverLocked) startCoverOcean();
     });
     if ("ResizeObserver" in window) {
       new ResizeObserver(measureNav).observe(document.getElementById("site-nav"));
